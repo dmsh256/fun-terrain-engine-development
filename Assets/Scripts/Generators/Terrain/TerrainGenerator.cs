@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Generators.HeightMap.HeightMapModifiers;
 using Generators.WorldBorders;
 using Managers.Player;
 using Managers.World;
@@ -88,6 +89,12 @@ namespace Generators.Terrain
 
             worldBorderGenerator = new WorldBorderGenerator(worldSettings, meshSettings, heightMapSettings);
             worldBorderGenerator.CreateWorldBorders();
+            
+            CrackLineModifier crackLineModifier = new (
+                new Vector2(100f, 100f), new Vector2(100f, 100f), 400f, 40f, 50f)
+                ;
+            
+            
         }
 
         public void Update()

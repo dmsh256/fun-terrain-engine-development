@@ -27,6 +27,8 @@ namespace Generators.Grass
             for (int i = 0;  i < positions.Count; i++)
             {
                 Vector3 localPosition = positions[i];
+                if (terrainSpawnData.heightMap.cliff?.NearFace(localPosition) == true)
+                    continue;
                 
                 if (!biomeProvider.GetBiomeAtWorld(localPosition, terrainSpawnData.meshSettings.meshScale, out BiomeData biome))
                     continue;

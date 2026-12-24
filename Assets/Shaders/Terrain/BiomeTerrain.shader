@@ -51,6 +51,7 @@ Shader "Custom/URP/BiomeTerrain"
                 float3 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
                 float2 uv         : TEXCOORD0;
+                float2 biomeAndWall : TEXCOORD1;
             };
 
             struct Varyings
@@ -61,6 +62,7 @@ Shader "Custom/URP/BiomeTerrain"
                 float2 uv          : TEXCOORD2;
                 float4 shadowCoord : TEXCOORD3;
                 float fogCoord     : TEXCOORD4;
+                float wall         : TEXCOORD5;
             };
 
             Varyings vert(Attributes v)
@@ -75,6 +77,7 @@ Shader "Custom/URP/BiomeTerrain"
                 o.shadowCoord = TransformWorldToShadowCoord(worldPos);
                 o.fogCoord = ComputeFogFactor(o.positionHCS.z);
                 o.uv = v.uv;
+                o.wall = v.biomeAndWall.y;
 
                 return o;
             }
@@ -92,6 +95,10 @@ Shader "Custom/URP/BiomeTerrain"
 
                 float soilWeight = smoothstep(0.1, 0.3, slope);
                 float rockWeight = smoothstep(0.15, 0.35, slope);
+                float3 projection = abs(n);
+                projection *= projection;
+                projection *= projection;
+                projection /= max(1e-5, projection.x + projection.y + projection.z);
 
                 float biomeWeights[5];
 
@@ -122,6 +129,16 @@ Shader "Custom/URP/BiomeTerrain"
                         continue;
 
                     int baseIndex = b * 3;
+
+                    if (i.wall > 0.5)
+                    {
+                        float3 p = i.worldPos * _TextureScale;
+                        half4 sideX = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedoArray, sampler_BiomeAlbedoArray, p.zy, baseIndex + 2);
+                        half4 sideY = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedoArray, sampler_BiomeAlbedoArray, p.xz, baseIndex + 2);
+                        half4 sideZ = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedoArray, sampler_BiomeAlbedoArray, p.xy, baseIndex + 2);
+                        biomeColor += weight * (sideX * projection.x + sideY * projection.y + sideZ * projection.z);
+                        continue;
+                    }
 
                     half4 soil  = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedoArray, sampler_BiomeAlbedoArray, worldUV, baseIndex + 0);
                     half4 grass = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedoArray, sampler_BiomeAlbedoArray, worldUV, baseIndex + 1);

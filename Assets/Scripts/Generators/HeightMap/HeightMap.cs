@@ -1,3 +1,5 @@
+using Generators.MeshGenerator;
+
 namespace Generators.HeightMap
 {
     public readonly struct HeightMap
@@ -7,8 +9,10 @@ namespace Generators.HeightMap
         private readonly float maxValue;
         private readonly float heightMultiplier;
         
-        public HeightMap(float[,] values, float minValue, float maxValue, float heightMultiplier = 1f)
+        public readonly CliffSurface cliff;
+        public HeightMap(float[,] values, float minValue, float maxValue, float heightMultiplier = 1f, CliffSurface cliff = null)
         {
+            this.cliff = cliff;
             this.values = values;
             this.minValue = minValue;
             this.maxValue = maxValue;

@@ -44,3 +44,9 @@ MonoBehaviour:
     mountainPeakRadius: 500
     mountainRidgeWidth: 500
     amplificationStrength: 180
+  cliffSettings:
+    enabled: 1
+    chunk: {x: 0, y: 0}
+    length: 60
+    height: 25
+    displacement: 1.5

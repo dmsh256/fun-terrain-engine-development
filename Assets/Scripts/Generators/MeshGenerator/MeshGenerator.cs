@@ -5,8 +5,9 @@ namespace Generators.MeshGenerator
 {
     public static class MeshGenerator
     {
-        public static MeshData GenerateTerrainMesh(float[,] heightMap, int[,] biomeMap, MeshSettings meshSettings, int levelOfDetail)
+        public static MeshData GenerateTerrainMesh(float[,] heightMap, int[,] biomeMap, MeshSettings meshSettings, int levelOfDetail, CliffSurface cliff = null)
         {
+            if (cliff != null) levelOfDetail = 0;
             int skipIncrement = levelOfDetail == 0 ? 1 : levelOfDetail * 2;
             int numVerticesPerLine = meshSettings.numVerticesPerLine;
 
@@ -113,18 +114,20 @@ namespace Generators.MeshGenerator
                 }
             }
 
+            if (cliff != null)
+                meshData.StitchCliff(cliff, vertexIndicesMap, numVerticesPerLine);
             meshData.ProcessMesh();
 
             return meshData;
         }
     }
 
-    public class MeshData
+    public partial class MeshData
     {
         private Vector3[] vertices;
-        private readonly int[] triangles;
+        private int[] triangles;
         private Vector2[] uvs;
-        public readonly Vector2[] uv2s;
+        public Vector2[] uv2s;
         private Vector3[] bakedNormals;
 
         private readonly Vector3[] outOfMeshVertices;
@@ -257,21 +260,26 @@ namespace Generators.MeshGenerator
         {
             Vector3[] flatShadedVertices = new Vector3[triangles.Length];
             Vector2[] flatShadedUvs = new Vector2[triangles.Length];
+            Vector2[] flatShadedUv2s = new Vector2[triangles.Length];
 
             for (int i = 0; i < triangles.Length; i++)
             {
                 flatShadedVertices[i] = vertices[triangles[i]];
                 flatShadedUvs[i] = uvs[triangles[i]];
+                flatShadedUv2s[i] = uv2s[triangles[i]];
                 triangles[i] = i;
             }
 
             vertices = flatShadedVertices;
             uvs = flatShadedUvs;
+            uv2s = flatShadedUv2s;
         }
 
         public Mesh CreateMesh()
         {
             Mesh mesh = new ();
+            if (vertices.Length > 65535)
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = vertices;
             mesh.triangles = triangles;
             mesh.uv = uvs;

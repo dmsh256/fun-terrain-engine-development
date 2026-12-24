@@ -23,6 +23,8 @@ namespace Generators.Nature
             for (int i = 0; i < positions.Count; i++)
             {
                 Vector3 localPosition = positions[i];
+                if (objectSpawnContext.terrainSpawnData.heightMap.cliff?.NearFace(localPosition) == true)
+                    continue;
                 float terrainHeight =
                     TerrainSampler.SampleHeightContinuous(objectSpawnContext.terrainSpawnData, localPosition);
                 

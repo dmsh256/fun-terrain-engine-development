@@ -28,6 +28,14 @@ namespace WorldGeneration.Terrain
                 float h01 = terrainSpawnData.heightMap.GetRawHeight(x0, z1);
                 float h11 = terrainSpawnData.heightMap.GetRawHeight(x1, z1);
 
+                // Below the split, interpolate to the foot instead of inventing a ramp to the lip.
+                var cliff = terrainSpawnData.heightMap.cliff;
+                if (cliff != null && z1 == cliff.row && x0 >= cliff.first && x1 <= cliff.last)
+                {
+                    h01 = cliff.foot[x0 - cliff.first];
+                    h11 = cliff.foot[x1 - cliff.first];
+                }
+
                 float h0 = Mathf.Lerp(h00, h10, tx);
                 float h1 = Mathf.Lerp(h01, h11, tx);
 

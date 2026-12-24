@@ -35,10 +35,10 @@ namespace Generators.HeightMap
             {
                 for (int y = 0; y < length; y++)
                 {
-                    float worldZ = sampleCentre.y + y;
+                    float worldZ = sampleCentre.y + y * sampleStep;
                     for (int x = 0; x < width; x++)
                     {
-                        float worldX = sampleCentre.x + x;
+                        float worldX = sampleCentre.x + x * sampleStep;
                         float height = values[x, y];
                         
                         height = ApplyBiomeShaping(biomes, biomeDensityMap, x, y, worldX, worldZ, height);
@@ -56,10 +56,10 @@ namespace Generators.HeightMap
             {
                 for (int y = 0; y < length; y++)
                 {
-                    float worldZ = sampleCentre.y + y;
+                    float worldZ = sampleCentre.y + y * sampleStep;
                     for (int x = 0; x < width; x++)
                     {
-                        float worldX = sampleCentre.x + x;
+                        float worldX = sampleCentre.x + x * sampleStep;
                         float height = values[x, y];
                         
                         height = ApplyBiomeShaping(biomes, biomeDensityMap, x, y, worldX, worldZ, height);
@@ -106,9 +106,9 @@ namespace Generators.HeightMap
 
         private float ApplyModifiers(float worldX, float worldZ, float height)
         {
-            for (int i = 0; i < heightModifiersList.Count; i++)
+            foreach (IHeightMapModifier heightMapModifier in heightModifiersList)
             {
-                height = heightModifiersList[i].Evaluate(worldX, worldZ, height);
+                height = heightMapModifier.Evaluate(worldX, worldZ, height);
             }
 
             return height;
