@@ -18,3 +18,6 @@ Stolen Sun (v1).sln.DotSettings.user
 /Builds/*
 
 !/Assets/Scenes/Demo Scene.unity
+
+.agents
+.claude

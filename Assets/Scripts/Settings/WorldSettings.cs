@@ -39,6 +39,7 @@ namespace Settings
         
         public CanyonSettings canyonSettings;
         public MountainSettings mountainSettings;
+        public CliffSettings cliffSettings = new();
     }
     
     public enum BiomeBlending {

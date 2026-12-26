@@ -19,62 +19,277 @@ MonoBehaviour:
   maxHeight: 0.6
   isWater: 0
   terrainShaper: {fileID: 11400000, guid: 8e479c8091878df43a01456a9259ac72, type: 2}
-  soilTexture: {fileID: 2800000, guid: 60313a5c597180846aa0722c63c64101, type: 3}
-  grassTexture: {fileID: 2800000, guid: ccdaf45ea39c4004297b51dced2b7362, type: 3}
+  soilTexture: {fileID: 2800000, guid: 037d42644b517d84fae002bfe2cb15e4, type: 3}
+  grassTexture: {fileID: 2800000, guid: 037d42644b517d84fae002bfe2cb15e4, type: 3}
   rockTexture: {fileID: 2800000, guid: f736fa6fbd1feef47aeb662d5de58056, type: 3}
-  hasTrees: 1
-  trees:
-  - prefab: {fileID: 919132149155446097, guid: 21ff29f726d1a224bbd7c00f473fc027, type: 3}
-    density: 0.352
-    yOffset: -0.5
-    scaleMin: 0.5
-    scaleMax: 1
-  - prefab: {fileID: 5513343965389706883, guid: f4cfecebe5a1f9143a527b69d1c7db45,
-      type: 3}
-    density: 0.352
-    yOffset: -0.5
-    scaleMin: 0.5
-    scaleMax: 1
-  - prefab: {fileID: 7332003027066327749, guid: 32ca7bf53dad1b24983148ede53e5bf1,
-      type: 3}
-    density: 0.157
-    yOffset: -0.5
-    scaleMin: 0.2
-    scaleMax: 0.5
+  hasTrees: 0
+  trees: []
   hasRocks: 1
   rocks:
-  - prefab: {fileID: 6819962056721478856, guid: 6b03fd5ce97ca2449b3b9a92cfce1ec5,
-      type: 3}
-    density: 0.302
-    yOffset: -0.72
-    scaleMin: 1
-    scaleMax: 1
-  - prefab: {fileID: 2586713759252572031, guid: 87123ac33e4f0f04bacc28c3d2dcb0f6,
-      type: 3}
-    density: 0.234
-    yOffset: -0.21
-    scaleMin: 1
-    scaleMax: 1
-  - prefab: {fileID: 919132149155446097, guid: 65145b0f27d28da4fa78eeab259a2fff, type: 3}
-    density: 0.319
-    yOffset: -0.6
-    scaleMin: 0.5
-    scaleMax: 1
-  hasGrass: 1
-  grassDensity: 0
-  grassVariants:
-  - mesh: {fileID: -1507585806025751008, guid: a8a66a89963935b4e966c8e617de4cb3, type: 3}
-    material: {fileID: 2100000, guid: 93177626868af8d4d971ee01e99f329f, type: 2}
-    weight: 100
-    scale: 1
+  - prefab: {fileID: 1930797858159966145, guid: e946f3487c0f84a4ba62586a377e059f, type: 3}
+    density: 0.37
     yOffset: 0
-  - mesh: {fileID: 4579454407841743219, guid: 4980dba1a93966444a70a0cd85d202ab, type: 3}
-    material: {fileID: 2100000, guid: e2fa582d73b240e46bc2e74a9fcf5643, type: 2}
-    weight: 10
-    scale: 1
-    yOffset: -0.1
-  - mesh: {fileID: -8120216993398560680, guid: 97b144e985146e0428ac9008c63be54a, type: 3}
-    material: {fileID: 2100000, guid: dba447ae7b6f35449930058731119a94, type: 2}
-    weight: 80
-    scale: 0.4
-    yOffset: -0.1
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 1217253663425851222, guid: 9ea8a6e213bedf74ea5ec05f65ebd1fe, type: 3}
+    density: 0.37
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 6036540023459755724, guid: 3dc397c5e34fb0b4bae7581440f88b9b, type: 3}
+    density: 0.37
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 2337533305027922807, guid: b64f8bc8351dabc439ad8803d3d2daf0, type: 3}
+    density: 0.37
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 3788209006065177860, guid: 81392f642f401ff4aac1300facbf982c, type: 3}
+    density: 0.285
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 104929210303126506, guid: c303532b829ded94284782b5de968079, type: 3}
+    density: 0.285
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 803244546671693752, guid: 5b9193e08564e4a469b4de832c6f93b2, type: 3}
+    density: 0.285
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 2375315098736774213, guid: fb06954c80cef4147bc345ada09fadf4, type: 3}
+    density: 0.285
+    yOffset: 0
+    scaleMin: 0.68
+    scaleMax: 1.26
+  - prefab: {fileID: 1550873571795582501, guid: 54dff0ae11ef5834b916e655eff59563, type: 3}
+    density: 0.425
+    yOffset: 0
+    scaleMin: 0.48
+    scaleMax: 1.26
+  - prefab: {fileID: 3867862494452817366, guid: ee379fd6fe9f8c848bfc1f3ab23ee1f3, type: 3}
+    density: 0.425
+    yOffset: 0
+    scaleMin: 0.48
+    scaleMax: 1.26
+  - prefab: {fileID: 4749557106354507890, guid: 80ef4470879faea43b88c36b5fbcf134, type: 3}
+    density: 0.425
+    yOffset: 0
+    scaleMin: 0.48
+    scaleMax: 1.26
+  - prefab: {fileID: 8048304872279395900, guid: 2b03052476ea554449677f7b86725bc2, type: 3}
+    density: 0.425
+    yOffset: 0
+    scaleMin: 0.48
+    scaleMax: 1.26
+  stumps:
+  - prefab: {fileID: 5291353841754789222, guid: f78a06be22bb51a459481328176abcc9, type: 3}
+    density: 0.19440001
+    yOffset: -0.032
+    scaleMin: 0.76
+    scaleMax: 1.08
+  - prefab: {fileID: 3449702491481285068, guid: 9a490090a2d487a4eb60d0a50cc1c9c5, type: 3}
+    density: 0.19440001
+    yOffset: -0.032
+    scaleMin: 0.76
+    scaleMax: 1.08
+  - prefab: {fileID: 4892132550478342555, guid: 77babbdfeb57d4146921c4cd21f5ffb2, type: 3}
+    density: 0.19440001
+    yOffset: -0.032
+    scaleMin: 0.76
+    scaleMax: 1.08
+  - prefab: {fileID: 5386873883018277798, guid: 3a62a18b16545bb409211c6380f0431a, type: 3}
+    density: 0.0648
+    yOffset: -0.032
+    scaleMin: 0.76
+    scaleMax: 1.08
+  fallenTreeArch: {fileID: 7068926406761448221, guid: 1ae773443d85f894fa63b2f4f56440b0, type: 3}
+  mossyLog: {fileID: 5089709682996482286, guid: ff5dab3852d37c745a01ccf093d2ce87, type: 3}
+  hasGrass: 1
+  grassDensity: 0.435
+  grassVariants:
+  - mesh: {fileID: 8696490938996799575, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 9082820392769910644, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 3.3333333
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 458503439846263888, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 3.3333333
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 190794446838187519, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 1088925804185892740, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 2303696325276252839, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 3.3333333
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: -5633775085920850597, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 4903257246325103056, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 1727639952066471560, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: -9011224288921847125, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 7772039341908602372, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 4978903423205963871, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: -8965670914152090470, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: -3651703900699322555, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 6.25
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: -1982880137141735846, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 6.25
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 1829776626834600928, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 6667130573255925647, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 3451101538979994644, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 6.25
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 2464200610012686129, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 6.25
+    scale: 1.12
+    yOffset: 0
+  - mesh: {fileID: 5457061347983612171, guid: 79a4c4b996de68344ac6f476ead2dc96, type: 3}
+    material: {fileID: 2100000, guid: 2a4133d9bbdbaa448af24b8263197502, type: 2}
+    weight: 5
+    scale: 1.12
+    yOffset: 0
+  plantLayers:
+  - name: Bushes
+    seedOffset: 648497433
+    density: 0.075
+    variants:
+    - mesh: {fileID: -5701842210842805671, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 30
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -1107062355361183588, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 15
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -1213450669787189317, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 5
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: 8135910092906250845, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 30
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -159688488293824918, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 15
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: 3223624092451963970, guid: 5973015d16ecd5146a1a279c51f06b59, type: 3}
+      material: {fileID: 2100000, guid: 796330063a87cc6449b9c03a5a3f78ad, type: 2}
+      weight: 5
+      scale: 1
+      yOffset: 0
+    blocksPlacement: 1
+    frequency: 0.095
+    offset: {x: 36.7, y: 87.3}
+    threshold: 0.55
+    rimPenalty: 0.25
+    footPenalty: 0.16
+  - name: Ferns
+    seedOffset: 938750379
+    density: 0.23
+    variants:
+    - mesh: {fileID: 6188674279284874765, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 30
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -8592962853566598712, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 15
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -7149980605083066052, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 5
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: 7798703218294799182, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 30
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -9164765823055628729, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 15
+      scale: 1
+      yOffset: 0
+    - mesh: {fileID: -2309172370863304300, guid: 4fc5f95365928414e8eb2739a826e791, type: 3}
+      material: {fileID: 2100000, guid: 45a58eed0c030f8469bd3c37dadae9b7, type: 2}
+      weight: 5
+      scale: 1
+      yOffset: 0
+    blocksPlacement: 0
+    frequency: 0.19
+    offset: {x: 71.3, y: 29.6}
+    threshold: 0.56
+    rimPenalty: 0.16
+    footPenalty: 0.1

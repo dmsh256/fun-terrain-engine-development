@@ -8,10 +8,9 @@ namespace WorldGeneration.ObjectDistributionStrategies
     {
         private const int k = 30;
 
-        public void GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float minDistance, List<Vector3> positions)
+        public IEnumerable<Vector3?> GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float minDistance)
         {
             float chunkSize = terrainSpawnData.meshSettings.meshWorldSize;
-            Vector2 chunkOrigin = new(0, 0);
 
             System.Random rng = new(
                 seed ^ (terrainSpawnData.chunkCoordinates.x * 73856093)
@@ -24,15 +23,14 @@ namespace WorldGeneration.ObjectDistributionStrategies
 
             Vector2?[,] grid = new Vector2?[gridWidth, gridHeight];
             List<Vector2> active = new();
-            List<Vector2> points = new();
 
             Vector2 first = new((float)rng.NextDouble() * chunkSize, (float)rng.NextDouble() * chunkSize);
 
-            points.Add(first);
             active.Add(first);
 
             grid[(int)(first.x / cellSize), (int)(first.y / cellSize)] = first;
 
+            yield return new Vector3(first.x, 0f, first.y);
             while (active.Count > 0)
             {
                 int index = rng.Next(active.Count);
@@ -54,7 +52,7 @@ namespace WorldGeneration.ObjectDistributionStrategies
 
                     bool valid = true;
 
-                    for (int y = Mathf.Max(gy - 2, 0); y <= Mathf.Min(gy + 2, gridHeight - 1); y++)
+                    for (int y = Mathf.Max(gy - 2, 0); valid && y <= Mathf.Min(gy + 2, gridHeight - 1); y++)
                     for (int x = Mathf.Max(gx - 2, 0); x <= Mathf.Min(gx + 2, gridWidth - 1); x++)
                     {
                         if (grid[x, y].HasValue &&
@@ -68,24 +66,18 @@ namespace WorldGeneration.ObjectDistributionStrategies
                     if (!valid)
                         continue;
 
-                    points.Add(candidate);
                     active.Add(candidate);
                     grid[gx, gy] = candidate;
                     found = true;
+                    yield return new Vector3(candidate.x, 0f, candidate.y);
                     break;
                 }
 
                 if (!found)
+                {
                     active.RemoveAt(index);
-            }
-            
-            foreach (Vector2 p in points)
-            {
-                positions.Add(new Vector3(
-                    chunkOrigin.x + p.x,
-                    0f,
-                    chunkOrigin.y + p.y)
-                );
+                    yield return null;
+                }
             }
         }
     }

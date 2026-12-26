@@ -33,10 +33,18 @@ namespace Settings.Biome
 
         public bool hasRocks;
         public SpawnablePrefab[] rocks;
+
+        [Header("Stumps")]
+        public SpawnablePrefab[] stumps;
+        public GameObject fallenTreeArch;
+        public GameObject mossyLog;
         
         [Header("Grass")]
         public bool hasGrass;
         public float grassDensity;
         public BiomeGrassVariant[] grassVariants;
+
+        [Header("Instanced vegetation")]
+        public PlantLayer[] plantLayers = System.Array.Empty<PlantLayer>();
     }
 }

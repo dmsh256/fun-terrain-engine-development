@@ -10,28 +10,24 @@ namespace Generators.ObjectGenerator
         private readonly Transform transformRoot;
         private readonly Queue<GameObject> objectPool;
 
-        public ObjectPool(GameObject prefab, Transform poolRoot, int initialSize)
+        public ObjectPool(GameObject prefab, Transform poolRoot)
         {
             this.prefab = prefab;
             transformRoot = poolRoot;
 
-            objectPool = new Queue<GameObject>(initialSize);
-            for (int i = 0; i < initialSize; i++)
-            {
-                GameObject gameObject = Object.Instantiate(prefab, poolRoot);
-                gameObject.SetActive(false);
-
-                PooledObject pooled = gameObject.AddComponent<PooledObject>();
-                pooled.Prefab = prefab;
-
-                objectPool.Enqueue(gameObject);
-            }
+            objectPool = new Queue<GameObject>();
         }
 
         public GameObject Get(Vector3 position, Quaternion rotation, Transform parent)
         {
+            // A cold pool must also obey the scheduler's activation limit.
             if (objectPool.Count == 0)
-                Expand(32);
+            {
+                GameObject instance = Object.Instantiate(prefab, position, rotation, parent);
+                instance.AddComponent<PooledObject>().Prefab = prefab;
+                instance.SetActive(true);
+                return instance;
+            }
 
             GameObject gameObject = objectPool.Dequeue();
             gameObject.transform.SetParent(parent, false);
@@ -41,19 +37,6 @@ namespace Generators.ObjectGenerator
             return gameObject;
         }
 
-        private void Expand(int amount)
-        {
-            for (int i = 0; i < amount; i++)
-            {
-                
-                GameObject gameObject = Object.Instantiate(prefab, transformRoot);
-                PooledObject pooled = gameObject.AddComponent<PooledObject>();
-                pooled.Prefab = prefab;
-                gameObject.SetActive(false);
-                objectPool.Enqueue(gameObject);
-            }
-        }
-        
         public void Return(GameObject gameObject)
         {
             gameObject.SetActive(false);

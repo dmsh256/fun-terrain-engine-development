@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Generators.HeightMap;
 using Settings;
 using UnityEngine;
@@ -10,6 +11,8 @@ namespace WorldGeneration.Biomes
         public readonly MeshSettings meshSettings;
         public readonly HeightMap heightMap;
         public readonly LayerMask terrainLayerMask;
+        // World positions of instanced plants that reserve space for later spawners.
+        public readonly List<Vector3> placementBlockers = new();
 
         public TerrainSpawnData(Vector2Int chunkCoordinates, MeshSettings meshSettings, HeightMap heightMap, LayerMask terrainLayerMask)
         {

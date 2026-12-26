@@ -6,6 +6,7 @@ namespace WorldGeneration.ObjectDistributionStrategies
 {
     public interface IObjectDistributionStrategy
     {
-        void GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float spacing, List<Vector3> buffer);
+        // A null sample lets the scheduler yield even when a search rejects every candidate.
+        IEnumerable<Vector3?> GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float spacing);
     }
 }

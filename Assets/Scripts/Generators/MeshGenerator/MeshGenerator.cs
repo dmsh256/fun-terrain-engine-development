@@ -5,14 +5,21 @@ namespace Generators.MeshGenerator
 {
     public static class MeshGenerator
     {
-        public static MeshData GenerateTerrainMesh(float[,] heightMap, int[,] biomeMap, MeshSettings meshSettings, int levelOfDetail)
+        public static MeshData GenerateTerrainMesh(float[,] heightMap, int[,] biomeMap, MeshSettings meshSettings,
+            int levelOfDetail, CliffSurface cliffSurface = null, ContourSurface contoursSurface = null)
         {
+            bool split = contoursSurface?.HasWalls == true;
+            if (cliffSurface != null || split) 
+                levelOfDetail = 0;
+            
             int skipIncrement = levelOfDetail == 0 ? 1 : levelOfDetail * 2;
             int numVerticesPerLine = meshSettings.numVerticesPerLine;
 
             Vector2 bottomLeft = new (0, 0);
 
             MeshData meshData = new (numVerticesPerLine, skipIncrement, meshSettings.useFlatShading);
+            if (contoursSurface != null) 
+                meshData.cliffWeights = new Vector2[meshData.uv2s.Length];
 
             int[] vertexIndicesMap = new int[numVerticesPerLine * numVerticesPerLine];
             int meshVertexIndex = 0;
@@ -66,12 +73,17 @@ namespace Generators.MeshGenerator
                     int vertexIndex = vertexIndicesMap[y * numVerticesPerLine + x];
                     Vector2 percent = new ((x - 1) * invSize, (y - 1) * invSize);
                     Vector2 vertexPosition2D =
+                        split ? new Vector2(x - 1, y - 1) * meshSettings.meshScale :
                         bottomLeft + new Vector2(percent.x, percent.y) * meshSettings.meshWorldSize;
                     
                     float height = heightMap[x, y];
                     int biomeId = biomeMap[x, y];
                     if (vertexIndex >= 0)
+                    {
                         meshData.uv2s[vertexIndex] = new Vector2(biomeId, 0);
+                        if (contoursSurface != null)
+                            meshData.cliffWeights[vertexIndex] = contoursSurface.GridInfluence(x - 1,y - 1);
+                    }
                     
                     if (isEdgeConnectionVertex)
                     {
@@ -113,18 +125,25 @@ namespace Generators.MeshGenerator
                 }
             }
 
+            if (cliffSurface != null)
+                meshData.StitchCliff(cliffSurface, vertexIndicesMap, numVerticesPerLine);
+            if (split)
+                meshData.StitchContours(contoursSurface, meshSettings.meshWorldSize);
             meshData.ProcessMesh();
+            if (split && contoursSurface.rocks.Count > 0)
+                meshData.AppendRocks(contoursSurface.rocks,meshSettings.meshWorldSize);
 
             return meshData;
         }
     }
 
-    public class MeshData
+    public partial class MeshData
     {
         private Vector3[] vertices;
-        private readonly int[] triangles;
+        private int[] triangles;
         private Vector2[] uvs;
-        public readonly Vector2[] uv2s;
+        public Vector2[] uv2s;
+        internal Vector2[] cliffWeights;
         private Vector3[] bakedNormals;
 
         private readonly Vector3[] outOfMeshVertices;
@@ -257,25 +276,36 @@ namespace Generators.MeshGenerator
         {
             Vector3[] flatShadedVertices = new Vector3[triangles.Length];
             Vector2[] flatShadedUvs = new Vector2[triangles.Length];
+            Vector2[] flatShadedUv2s = new Vector2[triangles.Length];
+            Vector2[] flatWeights = cliffWeights == null ? null : new Vector2[triangles.Length];
 
             for (int i = 0; i < triangles.Length; i++)
             {
                 flatShadedVertices[i] = vertices[triangles[i]];
                 flatShadedUvs[i] = uvs[triangles[i]];
+                flatShadedUv2s[i] = uv2s[triangles[i]];
+                if (flatWeights != null) 
+                    flatWeights[i] = cliffWeights[triangles[i]];
                 triangles[i] = i;
             }
 
             vertices = flatShadedVertices;
             uvs = flatShadedUvs;
+            uv2s = flatShadedUv2s;
+            cliffWeights = flatWeights;
         }
 
         public Mesh CreateMesh()
         {
             Mesh mesh = new ();
+            if (vertices.Length > 65535)
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = vertices;
             mesh.triangles = triangles;
             mesh.uv = uvs;
             mesh.uv2 = uv2s;
+            mesh.uv3 = cliffWeights ?? new Vector2[vertices.Length];
+            
             if (useFlatShading)
                 mesh.RecalculateNormals();
             else

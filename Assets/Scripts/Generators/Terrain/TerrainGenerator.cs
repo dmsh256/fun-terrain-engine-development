@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Generators.HeightMap.HeightMapModifiers;
 using Generators.WorldBorders;
 using Managers.Player;
 using Managers.World;
@@ -48,6 +49,8 @@ namespace Generators.Terrain
         private readonly Dictionary<Vector2, TerrainChunk> terrainChunkDictionary = new ();
         private readonly List<TerrainChunk> visibleTerrainChunks = new ();
         private readonly HashSet<Vector2> alreadyUpdatedChunkCoords = new();
+        private readonly Queue<Vector2Int> pendingChunks = new();
+        private readonly Queue<TerrainChunk> pendingColliders = new();
         
         [SerializeField]
         private LayerMask layerMask;
@@ -88,6 +91,12 @@ namespace Generators.Terrain
 
             worldBorderGenerator = new WorldBorderGenerator(worldSettings, meshSettings, heightMapSettings);
             worldBorderGenerator.CreateWorldBorders();
+            
+            CrackLineModifier crackLineModifier = new (
+                new Vector2(100f, 100f), new Vector2(100f, 100f), 400f, 40f, 50f)
+                ;
+            
+            
         }
 
         public void Update()
@@ -100,7 +109,6 @@ namespace Generators.Terrain
                     if (!chunk.IsReadyForPlayer())
                     {
                         allReady = false;
-                        UpdateOrCreateVisibleChunks();
                         break;
                     }
                 }
@@ -122,6 +130,12 @@ namespace Generators.Terrain
                 currentChunkCoord = newChunkCoord;
                 UpdateOrCreateVisibleChunks();
             }
+
+            // Keep the player's own collider immediate. Stagger the surrounding ring.
+            if (pendingColliders.Count > 0)
+                pendingColliders.Dequeue().RequestCollisionMesh(true);
+            if (pendingChunks.Count > 0)
+                CreateAndLoadNewTerrainChunk(pendingChunks.Dequeue());
         }
 
         private void UpdateOrCreateVisibleChunks()
@@ -148,7 +162,8 @@ namespace Generators.Terrain
 
         private void DoCreateOrUpdateChunks(int currentChunkCoordX, int currentChunkCoordY)
         {
-            List<Vector2Int> candidateCoords = new();
+            // Rebuild outstanding work on a direction change or teleport.
+            pendingChunks.Clear();
             for (int y = -chunksVisibleInViewDst; y <= chunksVisibleInViewDst; y++)
             {
                 for (int x = -chunksVisibleInViewDst; x <= chunksVisibleInViewDst; x++)
@@ -161,16 +176,14 @@ namespace Generators.Terrain
                     if (alreadyUpdatedChunkCoords.Contains(coord))
                         continue;
 
-                    candidateCoords.Add(coord);
+                    if (terrainChunkDictionary.TryGetValue(coord, out TerrainChunk existingChunk))
+                        existingChunk.UpdateTerrainChunk();
+                    else if ((waitingForBootstrap && IsWithinBootstrapRadius(coord)) ||
+                             (Mathf.Abs(x) <= collisionMeshLoadRadius && Mathf.Abs(y) <= collisionMeshLoadRadius))
+                        CreateAndLoadNewTerrainChunk(coord);
+                    else
+                        pendingChunks.Enqueue(coord);
                 }
-            }
-            
-            foreach (Vector2Int viewedChunkCoord in candidateCoords)
-            {
-                if (terrainChunkDictionary.TryGetValue(viewedChunkCoord, out TerrainChunk existingChunk))
-                    existingChunk.UpdateTerrainChunk();
-                else
-                    CreateAndLoadNewTerrainChunk(viewedChunkCoord);
             }
         }
         
@@ -207,6 +220,7 @@ namespace Generators.Terrain
 
         private void UpdateCollisionChunks(int currentChunkCoordX, int currentChunkCoordY)
         {
+            pendingColliders.Clear();
             for (int y = -collisionMeshLoadRadius; y <= collisionMeshLoadRadius; y++)
             {
                 for (int x = -collisionMeshLoadRadius; x <= collisionMeshLoadRadius; x++)
@@ -217,7 +231,10 @@ namespace Generators.Terrain
 
                     if (terrainChunkDictionary.TryGetValue(collisionChunkCoord, out TerrainChunk terrainChunk))
                     {
-                        terrainChunk.RequestCollisionMesh(true);
+                        if (waitingForBootstrap || (x == 0 && y == 0))
+                            terrainChunk.RequestCollisionMesh(true);
+                        else
+                            pendingColliders.Enqueue(terrainChunk);
                     }
                 }
             }
