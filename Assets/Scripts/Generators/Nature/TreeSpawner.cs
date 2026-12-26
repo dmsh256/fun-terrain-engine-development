@@ -17,7 +17,7 @@ namespace Generators.Nature
         public IEnumerable<SpawnStep> Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
             int seed, System.Action<GameObject> emit, float spacing = 6f)
         {
-            foreach (var sample in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
+            foreach (Vector3? sample in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
             {
                 yield return SpawnStep.Checkpoint;
                 if (!sample.HasValue)
