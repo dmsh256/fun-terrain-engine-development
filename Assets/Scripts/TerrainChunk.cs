@@ -98,6 +98,7 @@ public class TerrainChunk
             lodMeshes[i].UpdateCallback += UpdateTerrainChunk;
         }
 
+        lodMeshes[colliderLODIndex].ColliderReady += TryUpdateCollisionMesh;
         maxViewDistance = detailLevels[^1].visibleDstThreshold;
     }
 
@@ -132,7 +133,7 @@ public class TerrainChunk
         terrainContextMapGenerator.SetStructuralModifiers(effectiveStructuralModifiers);
         
         CliffSettings settings = worldSettings.cliffSettings;
-        bool hasCliff = settings != null && settings.enabled && coordinates == settings.chunk;
+        bool hasCliff = settings != null && settings.enabled && settings.useTestShelf && coordinates == settings.chunk;
         int seed = WorldGeneration.WorldContextSettings.Seed;
         ThreadedDataRequester.RequestData(() =>
         {
@@ -140,6 +141,8 @@ public class TerrainChunk
                 meshSettings.numVerticesPerLine, meshSettings.numVerticesPerLine, heightMapSettings, sampleStartCoordinates, meshSettings.meshScale);
             if (hasCliff)
                 map.heightMap = CliffSurface.RaiseShelf(map.heightMap, meshSettings.meshScale, settings, seed);
+            else if (worldStructure.cliffs != null)
+                map.heightMap = ContourSurface.Shape(map.heightMap, worldStructure.cliffs, coordinates, meshSettings.meshScale);
             return map;
         }, OnTerrainContextReceived);
     }
@@ -156,7 +159,7 @@ public class TerrainChunk
         TryUpdateCollisionMesh();
         
         LODMesh colliderLod = lodMeshes[colliderLODIndex];
-        if (terrainContextMap.heightMap.cliff == null && !colliderLod.hasRequestedColliderMesh)
+        if (!terrainContextMap.heightMap.HasWalls && !colliderLod.hasRequestedColliderMesh)
             colliderLod.RequestColliderMesh(terrainContextMap.heightMap, meshSettings);
         
         CreateWater(worldSettings.waterMaterial);
@@ -208,7 +211,7 @@ public class TerrainChunk
             }
 
             // Keep the split rim and the collider on the same grid at every distance.
-            if (terrainContextMap.heightMap.cliff != null)
+            if (terrainContextMap.heightMap.HasWalls)
                 lodIndex = 0;
 
             if (lodIndex != previousLODIndex)
@@ -218,7 +221,7 @@ public class TerrainChunk
                 {
                     previousLODIndex = lodIndex;
                     meshFilter.mesh = lodMesh.terrainMesh;
-                    if (terrainContextMap.heightMap.cliff != null)
+                    if (terrainContextMap.heightMap.HasWalls)
                         TryUpdateCollisionMesh();
                 }
                 else if (!lodMesh.hasRequestedTerrainMesh)
@@ -294,7 +297,7 @@ public class TerrainChunk
         if (!forceCollisionMesh && sqrDstFromViewerToEdge > detailLevels[colliderLODIndex].sqrVisibleDstThreshold)
             return;
 
-        if (terrainContextMap.heightMap.cliff != null)
+        if (terrainContextMap.heightMap.HasWalls)
         {
             if (!lodMeshes[0].hasTerrainMesh) return;
             meshCollider.sharedMesh = lodMeshes[0].terrainMesh;
@@ -390,6 +393,7 @@ internal class LODMesh
     
     private readonly int levelOfDetail;
     public event Action UpdateCallback;
+    public event Action ColliderReady;
 
     public LODMesh(int levelOfDetail)
     {
@@ -408,12 +412,14 @@ internal class LODMesh
     {
         colliderMesh = ((ColliderMeshData)meshDataObject).CreateColliderMesh();
         hasColliderMesh = true;
+        ColliderReady?.Invoke();
     }
 
     public void RequestMesh(HeightMap heightMap, int[,] biomeDensityMap, MeshSettings meshSettings)
     {
         hasRequestedTerrainMesh = true;
-        ThreadedDataRequester.RequestData(() => MeshGenerator.GenerateTerrainMesh(heightMap.values, biomeDensityMap, meshSettings, levelOfDetail, heightMap.cliff),
+        ThreadedDataRequester.RequestData(() => MeshGenerator.GenerateTerrainMesh(heightMap.values, biomeDensityMap,
+            meshSettings, levelOfDetail, heightMap.cliff, heightMap.contours),
             OnMeshDataReceived);
     }
     

@@ -1,4 +1,5 @@
 using Generators.MeshGenerator;
+using UnityEngine;
 
 namespace Generators.HeightMap
 {
@@ -10,8 +11,22 @@ namespace Generators.HeightMap
         private readonly float heightMultiplier;
         
         public readonly CliffSurface cliff;
-        public HeightMap(float[,] values, float minValue, float maxValue, float heightMultiplier = 1f, CliffSurface cliff = null)
+        public readonly ContourSurface contours;
+        public bool HasWalls => cliff != null || contours?.HasWalls == true;
+
+        public (float rim, float foot) CliffInfluence(Vector3 local)
         {
+            if (cliff?.NearFace(local) == true) return (1,1);
+            if (contours == null) return default;
+            if (contours.InsideRock(local)) return (1, 1);
+            Vector2 weights = contours.SampleInfluence(local);
+            return (weights.x, weights.y);
+        }
+
+        public HeightMap(float[,] values, float minValue, float maxValue, float heightMultiplier = 1f,
+            CliffSurface cliff = null, ContourSurface contours = null)
+        {
+            this.contours = contours;
             this.cliff = cliff;
             this.values = values;
             this.minValue = minValue;

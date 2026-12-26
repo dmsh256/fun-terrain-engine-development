@@ -10,6 +10,8 @@ namespace WorldGeneration.Terrain
         {
             try
             {
+                var contours = terrainSpawnData.heightMap.contours;
+                if (contours != null && contours.TrySample(position, out float ground)) return ground;
                 float scale = terrainSpawnData.meshSettings.meshScale;
 
                 float heightMapX = position.x / scale + 1;
@@ -36,6 +38,8 @@ namespace WorldGeneration.Terrain
                     h11 = cliff.foot[x1 - cliff.first];
                 }
 
+                if (contours?.HasWalls == true)
+                    return tx <= tz ? h00*(1-tz) + h01*(tz-tx) + h11*tx : h00*(1-tx) + h10*(tx-tz) + h11*tz;
                 float h0 = Mathf.Lerp(h00, h10, tx);
                 float h1 = Mathf.Lerp(h01, h11, tx);
 
@@ -51,6 +55,9 @@ namespace WorldGeneration.Terrain
         
         public static Vector3 SampleNormalContinuous(TerrainSpawnData terrainSpawnData, Vector3 position)
         {
+            var contours = terrainSpawnData.heightMap.contours;
+            if (contours != null && contours.TryGround(position,out _,out Vector3 groundNormal,out _))
+                return groundNormal;
             const float spacing = 1f;
 
             float px = Mathf.Clamp(position.x, spacing, terrainSpawnData.meshSettings.meshWorldSize - spacing);

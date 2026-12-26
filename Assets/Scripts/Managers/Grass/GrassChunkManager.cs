@@ -1,6 +1,6 @@
+using Managers.Chunks;
 using System.Collections.Generic;
 using Generators.Grass;
-using Settings;
 using UnityEngine;
 using WorldGeneration;
 using WorldGeneration.Biomes;
@@ -14,41 +14,42 @@ namespace Managers.Grass
         private readonly List<GrassChunk> visibleGrassChunks = new();
 
         private readonly GrassIndirectRenderer grassRenderer;
-        private readonly MeshSettings meshSettings;
         private readonly Mesh fallbackMesh;
         private readonly Material fallbackMaterial;
         
-        private IObjectDistributionStrategy objectDistributionStrategy => new JitteredGridDistribution(); // TODO inject from somewhere
-        private GrassChunkGenerator grassChunkGenerator => new ();
+        private readonly IObjectDistributionStrategy objectDistributionStrategy = new JitteredGridDistribution();
+        private readonly GrassChunkGenerator grassChunkGenerator = new();
 
-        public GrassChunkManager(GrassIndirectRenderer grassRenderer, MeshSettings meshSettings, Mesh fallbackMesh, Material fallbackMaterial)
+        public GrassChunkManager(GrassIndirectRenderer grassRenderer, Mesh fallbackMesh, Material fallbackMaterial)
         {
             this.grassRenderer = grassRenderer;
-            this.meshSettings = meshSettings;
             this.fallbackMesh = fallbackMesh;
             this.fallbackMaterial = fallbackMaterial;
         }
 
-        public void Spawn(TerrainChunk terrainChunk, IBiomeProvider biomeProvider)
+        public IEnumerable<SpawnStep> Spawn(TerrainChunk terrainChunk, TerrainSpawnData data, IBiomeProvider biomeProvider)
         {
-            if (grassChunks.ContainsKey(terrainChunk.coordinates))
-                return;
+            GrassChunk grassChunk = new();
+            bool registered = false;
+            try
+            {
+                foreach (var step in grassChunkGenerator.Generate(grassChunk, data, biomeProvider,
+                             objectDistributionStrategy, WorldContextSettings.Seed,
+                             fallbackMesh: fallbackMesh, fallbackMaterial: fallbackMaterial))
+                    yield return step;
 
-            TerrainSpawnData terrainSpawnData = new(
-                new Vector2Int(terrainChunk.coordinates.x, terrainChunk.coordinates.y),
-                meshSettings,
-                terrainChunk.terrainContextMap.heightMap,
-                terrainChunk.terrainLayerMask);
+                foreach (var step in grassChunk.BuildBuffers())
+                    yield return step;
 
-            GrassChunk grassChunk = grassChunkGenerator.Generate(
-                terrainSpawnData,
-                biomeProvider,
-                objectDistributionStrategy, 
-                WorldContextSettings.Seed,
-                fallbackMesh: fallbackMesh,
-                fallbackMaterial: fallbackMaterial);
-
-            grassChunks.Add(terrainChunk.coordinates, grassChunk);
+                yield return SpawnStep.Checkpoint;
+                grassChunks.Add(terrainChunk.coordinates, grassChunk);
+                registered = true;
+            }
+            finally
+            {
+                if (!registered)
+                    grassChunk.Release();
+            }
 
             if (terrainChunk.IsVisible())
                 SetVisibility(terrainChunk.coordinates, true);
@@ -76,7 +77,6 @@ namespace Managers.Grass
                     visibleGrassChunks.Add(grassChunk);
 
                 grassRenderer?.SetVisibleChunks(visibleGrassChunks);
-                grassChunk.BuildBuffers();
             }
             else
             {

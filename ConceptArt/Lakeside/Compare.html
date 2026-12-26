@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Stolen Sun | Lakeside</title>
+<style>body{background:#101819;color:#efe4cc;font:16px system-ui;text-align:center;margin:2vh auto}button{background:#253234;color:inherit;border:0;padding:12px;margin:3px;cursor:pointer;font:inherit}button.on{background:#97472e}img{max-width:98vw;max-height:82vh;display:block;margin:1vh auto}small{color:#adbeba}</style>
+<nav><button>A · Atmospheric low-poly</button><button>B · Painterly low-poly</button><button>C · Illustrated folklore</button></nav>
+<img src="A.png" alt="Traveler overlooking the lakeside village"><small>Press A, B or C to switch views</small>
+<script>const buttons=[...document.querySelectorAll('button')],keys='ABC';function show(i){if(i<0)return;document.querySelector('img').src=keys[i]+'.png';buttons.forEach((b,j)=>b.classList.toggle('on',i===j))}buttons.forEach((b,i)=>{b.onclick=()=>show(i);new Image().src=keys[i]+'.png'});onkeydown=e=>show(keys.indexOf(e.key.toUpperCase()));show(0)</script>

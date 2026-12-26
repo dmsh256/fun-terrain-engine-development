@@ -1,3 +1,4 @@
+using UnityEngine.Pool;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,8 +8,9 @@ namespace Generators.Grass
     {
         private static readonly int InstanceMatrices = Shader.PropertyToID("_InstanceMatrices");
         private readonly Mesh mesh;
+        private readonly Material sourceMaterial;
         private Material material;
-        public readonly List<Matrix4x4> matrices = new(4096);
+        public List<Matrix4x4> matrices { get; private set; } = ListPool<Matrix4x4>.Get();
 
         private ComputeBuffer matrixBuffer;
         private ComputeBuffer argsBuffer;
@@ -17,7 +19,7 @@ namespace Generators.Grass
         public GrassRenderBatch(Mesh mesh, Material material)
         {
             this.mesh = mesh;
-            this.material = material;
+            sourceMaterial = material;
         }
 
         public void BuildBuffers()
@@ -25,6 +27,7 @@ namespace Generators.Grass
             instanceCount = matrices.Count;
             matrixBuffer = new ComputeBuffer(instanceCount, sizeof(float) * 16);
             matrixBuffer.SetData(matrices);
+            ReleaseMatrices();
 
             argsBuffer = new ComputeBuffer(1, 5 * sizeof(uint), ComputeBufferType.IndirectArguments);
 
@@ -37,7 +40,7 @@ namespace Generators.Grass
 
             argsBuffer.SetData(args);
 
-            material = new Material(material)
+            material = new Material(sourceMaterial)
             {
                 enableInstancing = true
             };
@@ -52,8 +55,18 @@ namespace Generators.Grass
             Graphics.DrawMeshInstancedIndirect(mesh, 0, material, bounds, argsBuffer);
         }
 
+        private void ReleaseMatrices()
+        {
+            if (matrices == null)
+                return;
+
+            ListPool<Matrix4x4>.Release(matrices);
+            matrices = null;
+        }
+
         public void Release()
         {
+            ReleaseMatrices();
             if (matrixBuffer != null)
             {
                 matrixBuffer.Release();

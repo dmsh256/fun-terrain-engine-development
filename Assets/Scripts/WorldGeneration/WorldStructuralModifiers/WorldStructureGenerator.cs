@@ -7,7 +7,8 @@ namespace WorldGeneration.WorldStructuralModifiers
 {
     public class WorldStructureGenerator
     {
-        public WorldStructure Generate(WorldSettings worldSettings, HeightMapSettings heightMapSettings, MeshSettings meshSettings, int resolution)
+        public WorldStructure Generate(WorldSettings worldSettings, HeightMapSettings heightMapSettings, MeshSettings meshSettings,
+            int resolution, bool planCliffs = true)
         {
             WorldStructure worldStructure = new ();
 
@@ -47,6 +48,9 @@ namespace WorldGeneration.WorldStructuralModifiers
                 }
             }
 
+            var settings = worldSettings.cliffSettings;
+            if (planCliffs && settings?.enabled == true && !settings.useTestShelf)
+                worldStructure.cliffs = Geology.CliffPlan.Build(worldStructure, worldSettings, heightMapSettings, meshSettings);
             return worldStructure;
         }
     }

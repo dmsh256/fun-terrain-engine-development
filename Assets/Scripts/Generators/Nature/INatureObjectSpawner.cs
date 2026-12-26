@@ -1,3 +1,4 @@
+using Managers.Chunks;
 using System.Collections.Generic;
 using Generators.ObjectGenerator;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace Generators.Nature
 {
     public interface INatureObjectSpawner
     {
-        void Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
+        IEnumerable<SpawnStep> Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
             int seed, System.Action<GameObject> emit, float spacing = 6f);
     }
 }

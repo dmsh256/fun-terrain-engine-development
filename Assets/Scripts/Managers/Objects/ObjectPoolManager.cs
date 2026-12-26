@@ -6,7 +6,6 @@ namespace Managers.Objects
 {
     public class ObjectPoolManager
     {
-        private const int poolInitialSize = 4096;
         
         private readonly Dictionary<GameObject, ObjectPool> pools = new(32);
         private readonly Transform rootTransform;
@@ -23,7 +22,7 @@ namespace Managers.Objects
             
             if (!pools.TryGetValue(prefab, out ObjectPool objectPool))
             {
-                objectPool = new ObjectPool(prefab, rootTransform, poolInitialSize);
+                objectPool = new ObjectPool(prefab, rootTransform);
                 pools.Add(prefab, objectPool);
             }
 

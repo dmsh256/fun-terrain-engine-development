@@ -1,3 +1,4 @@
+using Managers.Chunks;
 using Generators.Nature;
 using Managers.Objects;
 using WorldGeneration;
@@ -14,50 +15,30 @@ namespace Generators.ObjectGenerator
         private readonly List<INatureObjectSpawner> spawners = new();
         private readonly List<GameObject> spawnedObjects = new();
         private readonly System.Random random = new(WorldContextSettings.Seed);
-        private readonly Queue<GameObject> pendingObjects = new();
         private readonly IObjectDistributionStrategy distributionStrategy = new PoissonDiskDistribution();
-        private readonly System.Action<GameObject> emitAction;
 
         public ObjectChunk(TerrainSpawnData terrainSpawnData, Transform parent, IBiomeProvider biomeProvider, 
             ObjectPoolManager objectPoolManager)
         {
-            emitAction = Emit;
-            
             objectSpawnContext = new ObjectSpawnContext(terrainSpawnData, parent, biomeProvider, objectPoolManager);
             spawners.Add(new TreeSpawner());
             spawners.Add(new RockSpawner());
         }
 
-        public void PrepareSpawn()
+        public IEnumerable<SpawnStep> Spawn()
         {
-            foreach (INatureObjectSpawner spawner in spawners)
-            {
-                spawner.Spawn(objectSpawnContext, distributionStrategy, random.Next(), emitAction);
-            }
+            foreach (var spawner in spawners)
+            foreach (var step in spawner.Spawn(objectSpawnContext, distributionStrategy, random.Next(), spawnedObjects.Add))
+                yield return step;
         }
 
-        private void Emit(GameObject gameObject)
+        public bool Despawn(int limit = int.MaxValue)
         {
-            pendingObjects.Enqueue(gameObject);
-        }
-        
-        public int SpawnGradually(int maxObjectsThisFrame)
-        {
-            int spawned = 0;
-            while (spawned < maxObjectsThisFrame && pendingObjects.Count > 0)
+            while (spawnedObjects.Count > 0 && limit-- > 0)
             {
-                GameObject gameObject = pendingObjects.Dequeue();
-                spawnedObjects.Add(gameObject);
-                spawned++;
-            }
-
-            return spawned;
-        }
-        
-        public void Despawn()
-        {
-            foreach (GameObject gameObject in spawnedObjects)
-            {
+                int last = spawnedObjects.Count - 1;
+                GameObject gameObject = spawnedObjects[last];
+                spawnedObjects.RemoveAt(last);
                 if (!gameObject)
                     continue;
 
@@ -68,20 +49,7 @@ namespace Generators.ObjectGenerator
                     Object.Destroy(gameObject);
             }
             
-            while (pendingObjects.Count > 0)
-            {
-                GameObject gameObject = pendingObjects.Dequeue();
-                if (!gameObject) 
-                    continue;
-
-                PooledObject pooled = gameObject.GetComponent<PooledObject>();
-                if (pooled && pooled.Prefab)
-                    objectSpawnContext.objectPoolManager.Despawn(gameObject, pooled.Prefab);
-                else
-                    Object.Destroy(gameObject);
-            }
-
-            spawnedObjects.Clear();
+            return spawnedObjects.Count == 0;
         }
     }
 }

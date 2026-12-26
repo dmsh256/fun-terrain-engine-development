@@ -29,33 +29,24 @@ MonoBehaviour:
     yOffset: -0.5
     scaleMin: 1
     scaleMax: 6
-  - prefab: {fileID: 490912221797097854, guid: 183ccee0aab97cb4697a6a9db5939871, type: 3}
-    density: 0.611
-    yOffset: -0.5
-    scaleMin: 0.5
-    scaleMax: 1
   hasRocks: 1
   rocks:
-  - prefab: {fileID: 5586220953514933797, guid: 3165793d3ae6acb48863fa5e0f6d5ccb,
-      type: 3}
+  - prefab: {fileID: 5586220953514933797, guid: 3165793d3ae6acb48863fa5e0f6d5ccb, type: 3}
     density: 0.196
     yOffset: -0.47
     scaleMin: 0.2
     scaleMax: 0.5
-  - prefab: {fileID: 3767358828197824249, guid: 7df3af01473dd7841ae339df250b9cd8,
-      type: 3}
+  - prefab: {fileID: 3767358828197824249, guid: 7df3af01473dd7841ae339df250b9cd8, type: 3}
     density: 0.205
     yOffset: -0.47
     scaleMin: 0.2
     scaleMax: 0.8
-  - prefab: {fileID: 9203603020710262029, guid: ca00d4d4c0d329e4599915fdd324475f,
-      type: 3}
+  - prefab: {fileID: 9203603020710262029, guid: ca00d4d4c0d329e4599915fdd324475f, type: 3}
     density: 0.285
     yOffset: -0.47
     scaleMin: 0.2
     scaleMax: 0.8
-  - prefab: {fileID: 5988590928601414446, guid: e39885b587dd8e2438efc0dcb990777a,
-      type: 3}
+  - prefab: {fileID: 5988590928601414446, guid: e39885b587dd8e2438efc0dcb990777a, type: 3}
     density: 0.819
     yOffset: 0
     scaleMin: 1
@@ -63,18 +54,8 @@ MonoBehaviour:
   hasGrass: 1
   grassDensity: 0.1
   grassVariants:
-  - mesh: {fileID: 1124555064963196659, guid: 97b144e985146e0428ac9008c63be54a, type: 3}
-    material: {fileID: 2100000, guid: dba447ae7b6f35449930058731119a94, type: 2}
-    weight: 10
-    scale: 0.2
-    yOffset: 0
   - mesh: {fileID: -8302102485596996044, guid: a4ca1b73d9c584846bba71adeb330c7c, type: 3}
     material: {fileID: 2100000, guid: 4b043753b6e14de40b5307322dceb86f, type: 2}
     weight: 90
     scale: 1
-    yOffset: 0
-  - mesh: {fileID: -4022342627301444159, guid: 97b144e985146e0428ac9008c63be54a, type: 3}
-    material: {fileID: 2100000, guid: dba447ae7b6f35449930058731119a94, type: 2}
-    weight: 20
-    scale: 0.5
     yOffset: 0

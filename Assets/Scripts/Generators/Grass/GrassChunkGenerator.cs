@@ -1,9 +1,11 @@
+using Managers.Chunks;
 using System.Collections.Generic;
 using Settings.Biome;
 using UnityEngine;
 using WorldGeneration.Biomes;
 using WorldGeneration.ObjectDistributionStrategies;
 using WorldGeneration.Terrain;
+using Random = System.Random;
 
 namespace Generators.Grass
 {
@@ -11,23 +13,26 @@ namespace Generators.Grass
     {
         private const float maxGrassLeanAngle = 12f;
         private const float maxSlopeAngle = 35f;
-        private readonly List<Vector3> positions = new(2048);
-        private System.Random random = new();
         
-        public GrassChunk Generate(TerrainSpawnData terrainSpawnData, IBiomeProvider biomeProvider,
+        public IEnumerable<SpawnStep> Generate(GrassChunk chunk, TerrainSpawnData terrainSpawnData, IBiomeProvider biomeProvider,
             IObjectDistributionStrategy objectDistributionStrategy, int seed, float spacing = 1f,
             Mesh fallbackMesh = null, Material fallbackMaterial = null)
         {
-            GrassChunk chunk = new();
             int chunkSeed = seed ^ (terrainSpawnData.chunkCoordinates.x * 73856093) ^ (terrainSpawnData.chunkCoordinates.y * 19349663);
-            random = new System.Random(chunkSeed);
+            Random random = new (chunkSeed);
 
-            positions.Clear();
-            objectDistributionStrategy.GeneratePositions(terrainSpawnData, seed, spacing, positions);
-            for (int i = 0;  i < positions.Count; i++)
+            int samples = 0;
+            foreach (Vector3? sample in objectDistributionStrategy.GeneratePositions(terrainSpawnData, seed, spacing))
             {
-                Vector3 localPosition = positions[i];
-                if (terrainSpawnData.heightMap.cliff?.NearFace(localPosition) == true)
+                if (++samples % 64 == 0)
+                    yield return SpawnStep.Checkpoint;
+                
+                if (!sample.HasValue)
+                    continue;
+                
+                Vector3 localPosition = sample.Value;
+                (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                if (cliff.rim > 0.92f || cliff.foot > 0.82f)
                     continue;
                 
                 if (!biomeProvider.GetBiomeAtWorld(localPosition, terrainSpawnData.meshSettings.meshScale, out BiomeData biome))
@@ -37,7 +42,7 @@ namespace Generators.Grass
                     continue;
                  
                 float densityNoise = Mathf.PerlinNoise(localPosition.x * 0.05f, localPosition.z * 0.05f);
-                if (densityNoise < biome.grassDensity)
+                if (densityNoise < biome.grassDensity + 0.08f*cliff.rim + 0.22f*cliff.foot)
                     continue;
                 
                 float terrainHeight =
@@ -90,8 +95,6 @@ namespace Generators.Grass
                     scale = Mathf.Lerp(0.8f, 1.2f, densityNoise) * Mathf.Max(0.01f, grassVariant.scale),
                 });
             }
-
-            return chunk;
         }
 
         private static bool TryPickVariant(BiomeGrassVariant[] variants, System.Random rng, out BiomeGrassVariant selected)
@@ -131,6 +134,7 @@ namespace Generators.Grass
                 if (roll <= cumulative)
                 {
                     selected = variant;
+                    
                     return true;
                 }
             }

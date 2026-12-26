@@ -1,4 +1,6 @@
+using Managers.Chunks;
 using System.Collections.Generic;
+using Generators.MeshGenerator;
 using Generators.ObjectGenerator;
 using Settings.Biome;
 using Settings.Prefabs;
@@ -11,18 +13,18 @@ namespace Generators.Nature
     public class RockSpawner : INatureObjectSpawner
     {
         private const float maxLeanAngle = 24f;
-        private readonly List<Vector3> positions = new(2048);
 
-        public void Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
+        public IEnumerable<SpawnStep> Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
             int seed, System.Action<GameObject> emit, float spacing = 6f)
         {
-            positions.Clear();
-            objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing, positions);
-            
-            for (int i = 0; i < positions.Count; i++)
+            foreach (var sample in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
             {
-               Vector3 localPosition = positions[i];
-                if (objectSpawnContext.terrainSpawnData.heightMap.cliff?.NearFace(localPosition) == true)
+                yield return SpawnStep.Checkpoint;
+                if (!sample.HasValue)
+                    continue;
+                Vector3 localPosition = sample.Value;
+                var cliff = objectSpawnContext.terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                if (cliff.rim > 0.78f || cliff.foot > 0.94f)
                     continue;
                
                float terrainHeight =
@@ -40,12 +42,14 @@ namespace Generators.Nature
                 if (!biome.hasRocks)
                     continue;
 
-                if (biome.rocks == null)
+                if (biome.rocks == null || biome.rocks.Length == 0)
                     continue;
 
                 SpawnablePrefab spawnable = biome.rocks[Random.Range(0, biome.rocks.Length)];
+                if (spawnable == null || !spawnable.prefab)
+                    continue;
                 float densityNoise = Mathf.PerlinNoise(localPosition.x * 0.05f, localPosition.z * 0.05f);
-                if (densityNoise > spawnable.density)
+                if (spawnable.density <= 0 || densityNoise > spawnable.density + 0.35f*cliff.foot)
                     continue;
                 
                 Vector3 terrainNormal = TerrainSampler.SampleNormalContinuous(objectSpawnContext.terrainSpawnData, localPosition); 
@@ -71,11 +75,49 @@ namespace Generators.Nature
                 Quaternion finalRotation = leanRotation * randomYaw;
                 
                 float scale = Random.Range(spawnable.scaleMin, spawnable.scaleMax);
+                placePosition.y -= 0.15f * scale * cliff.foot;
                 GameObject instance = objectSpawnContext.objectPoolManager.Spawn(prefab, placePosition, finalRotation, objectSpawnContext.parent);
 
                 instance.transform.localScale = Vector3.one * scale;
                 
                 emit(instance);
+                yield return SpawnStep.Activated;
+            }
+            foreach (var step in SpawnTalus(objectSpawnContext, emit))
+                yield return step;
+        }
+
+        private static IEnumerable<SpawnStep> SpawnTalus(ObjectSpawnContext context, System.Action<GameObject> emit)
+        {
+            var terrain = context.terrainSpawnData;
+            var surface = terrain.heightMap.contours;
+            if (surface == null || surface.talus.Count == 0) yield break;
+            Vector2 origin = (Vector2)terrain.chunkCoordinates * terrain.meshSettings.meshWorldSize;
+            foreach (var (local,seed) in surface.talus)
+            {
+                yield return SpawnStep.Checkpoint;
+                if (!context.biomeProvider.GetBiomeAtWorld(local,terrain.meshSettings.meshScale,out BiomeData biome)
+                    || !biome.hasRocks || biome.rocks == null || biome.rocks.Length == 0) continue;
+
+                float Roll(int channel) => 0.5f + 0.5f*CliffSurface.Sample(seed,channel);
+                var rock = biome.rocks[(int)(Roll(41)*biome.rocks.Length)];
+                if (rock == null || !rock.prefab || rock.density <= 0) continue;
+                float height = TerrainSampler.SampleHeightContinuous(terrain,local);
+                if (height <= surface.water) continue;
+                Vector3 normal = TerrainSampler.SampleNormalContinuous(terrain,local);
+                if (normal.y < 0.64f) continue;
+
+                // Mostly fragments, with occasional broad, partially buried slabs.
+                bool slab = Roll(43) < 0.12f;
+                float size = slab ? 0.85f : Mathf.Lerp(0.16f,0.58f,Roll(47));
+                float scale = size*Mathf.Lerp(rock.scaleMin,rock.scaleMax,Roll(53));
+                Vector3 position = new(origin.x+local.x,height + rock.yOffset*size - 0.12f*scale,origin.y+local.z);
+                Quaternion rotation = Quaternion.FromToRotation(Vector3.up,normal)
+                                    * Quaternion.Euler(24*Roll(59)-12,360*Roll(61),0);
+                var instance = context.objectPoolManager.Spawn(rock.prefab,position,rotation,context.parent);
+                instance.transform.localScale = slab ? new Vector3(1.45f,0.66f,1f)*scale : Vector3.one*scale;
+                emit(instance);
+                yield return SpawnStep.Activated;
             }
         }
     }
