@@ -39,11 +39,11 @@ MonoBehaviour:
     mountainsEnabled: 1
     mountainClusterCount: 30
     mountainMaxRadius: 200
-    mountainMaxHeight: 1.5
+    mountainMaxHeight: 0.6
     mountainMinHeight: 0.5
     mountainPeakRadius: 200
     mountainRidgeWidth: 500
-    amplificationStrength: 180
+    amplificationStrength: 100
   cliffSettings:
     enabled: 1
     useTestShelf: 0
@@ -65,11 +65,18 @@ MonoBehaviour:
     outcropBreaks: 0.42
     rimVariation: 3
     bedThickness: 4
+    rimExposureWidth: 3
+    recessErosion: 0.48
     generateRockFormations: 1
     rockSpacing: 4.8
     rockCoverage: 0.94
+    minimumPillarDrop: 3
+    spurChance: 0.55
     rockResolution: 8
     talusHeight: 2.4
     talusDensity: 0.55
+    talusPocketScale: 9
+    talusSpread: 2.7
+    talusSpacing: 1.3
     chunk: {x: 0, y: 0}
     length: 60

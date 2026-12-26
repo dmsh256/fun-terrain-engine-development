@@ -6,6 +6,9 @@ Shader "Custom/URP/BiomeTerrain"
         _SplatMap0 ("Splat Map 0", 2D) = "white" {}
         _SplatMap1 ("Splat Map 1", 2D) = "white" {}
         _TextureScale ("Texture Scale (world)", Float) = 1
+        _ForestSoil ("Forest soil coverage", Range(0, 1)) = 0.62
+        _LightForestSoil ("Light forest soil coverage", Range(0, 1)) = 0.32
+        _ForestPatchSize ("Forest patch size (metres)", Range(2, 24)) = 9
         _MossByBiome ("Moss (Water, Swamp, Light Forest, Forest)", Vector) = (0, 1, 0.45, 0.75)
         _MountainMoss ("Mountain Moss", Range(0, 1)) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
@@ -49,6 +52,7 @@ Shader "Custom/URP/BiomeTerrain"
             SAMPLER(sampler_SplatMap1);
 
             float _TextureScale;
+            float _ForestSoil, _LightForestSoil, _ForestPatchSize;
             float4 _MossByBiome;
             float _MountainMoss;
 
@@ -102,6 +106,72 @@ Shader "Custom/URP/BiomeTerrain"
                 float2 f = smoothstep(0.0,1.0,frac(p));
                 return lerp(lerp(groundHash(cell),groundHash(cell+float2(1,0)),f.x),
                             lerp(groundHash(cell+float2(0,1)),groundHash(cell+1),f.x),f.y);
+            }
+
+            // Interpolate on triangles so the larger colour planes echo the low-poly canopy.
+            float forestNoise(float2 p)
+            {
+                float2 cell = floor(p);
+                float2 f = frac(p);
+                float2 corner = f.x > f.y ? float2(1,0) : float2(0,1);
+                return groundHash(cell) * (1 - max(f.x, f.y))
+                     + groundHash(cell + corner) * abs(f.x - f.y)
+                     + groundHash(cell + 1) * min(f.x, f.y);
+            }
+
+            // Flat triangular chips. Fade to their mean before the cells become subpixel.
+            float forestFacet(float2 p, float footprint)
+            {
+                float2 f = frac(p);
+                float2 cell = floor(p);
+                float side = step(groundHash(cell + 7.9) < 0.5 ? f.x : 1 - f.x, f.y);
+                float value = groundHash(cell + side * float2(31.7, 19.3));
+                return lerp(value, 0.5, smoothstep(0.16, 0.65, footprint));
+            }
+
+            // A tapered sliver per occupied cell, randomly oriented and inset from its edges.
+            float fallenNeedles(float2 p, float footprint)
+            {
+                float2 cell = floor(p);
+                float seed = groundHash(cell);
+                float2 q = frac(p) - 0.5 + 0.23 * (float2(seed, groundHash(cell + 9.2)) - 0.5);
+                float2 axis = normalize(float2(groundHash(cell + 5.3) - 0.5, seed - 0.5) + 0.0001);
+                float lengthwise = abs(dot(q, axis));
+                float across = abs(dot(q, float2(-axis.y, axis.x)));
+                float d = across + lengthwise * 0.16 - 0.047;
+                float aa = max(0.002, footprint * 0.55);
+                return (1 - smoothstep(-aa, aa, d)) * (1 - smoothstep(0.06, 0.22, footprint));
+            }
+
+            half3 forestFloor(float2 worldXZ, float pixelWidth, float coverage, float exposure)
+            {
+                float2 p = worldXZ / max(_ForestPatchSize, 0.1);
+                float broad = forestNoise(p + 17.3);
+                float2 rotated = mul(float2x2(0.8,-0.6,0.6,0.8), p);
+                float clumps = forestNoise(rotated * 4.3 + broad);
+                float flecks = forestNoise(p * 21.7 + clumps);
+                // Keep chips and litter at a fixed physical scale when changing patch size.
+                float2 q = mul(float2x2(0.91,0.42,-0.42,0.91), worldXZ);
+                float2 warp = float2(flecks, forestNoise(rotated * 16.3 + 4.5)) - 0.5;
+                float planes = forestFacet(q * float2(1.8, 2.9) + warp * 0.98, pixelWidth * 3);
+                float chips = forestFacet(worldXZ * float2(6.7, 5.2) + warp.yx * 1.7, pixelWidth * 7);
+                float pattern = 0.52 * broad + 0.28 * clumps + 0.12 * flecks + 0.08 * chips;
+                float earth = max(exposure, smoothstep(0.37, 0.47, pattern + (coverage - 0.5) * 0.62));
+
+                // Cool humus, slate fragments and small islands of olive moss (sRGB).
+                half tone = 0.39 * clumps + 0.29 * flecks + 0.21 * planes + 0.11 * chips;
+                half3 loam = lerp(half3(0.105,0.092,0.102), half3(0.315,0.26,0.215), tone);
+                half3 moss = lerp(half3(0.145,0.15,0.106), half3(0.355,0.347,0.184), tone);
+                half3 floorColor = lerp(moss, loam, earth);
+                float gravel = smoothstep(0.68, 0.87, chips * 0.69 + planes * 0.31);
+                floorColor = lerp(floorColor, half3(0.265,0.255,0.255), gravel * earth);
+                float litter = smoothstep(0.42, 0.72, flecks * 0.65 + clumps * 0.35);
+                if (pixelWidth < 0.055 && litter > 0)
+                    floorColor = lerp(floorColor, half3(0.54,0.32,0.17), litter * fallenNeedles(q * 4, pixelWidth * 4));
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    floorColor = SRGBToLinear(floorColor);
+                #endif
+                return floorColor;
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -162,6 +232,13 @@ Shader "Custom/URP/BiomeTerrain"
                     biomeWeights[normIndex] /= total;
                                 
                 half3 biomeColor = 0;
+                float forestWeight = biomeWeights[2] + biomeWeights[3];
+                float pixelWidth = max(length(ddx(i.worldPos.xz)), length(ddy(i.worldPos.xz)));
+                [branch] if (forestWeight > 1e-4 && stone < 1)
+                {
+                    float coverage = dot(weights0.ba, float2(_LightForestSoil, _ForestSoil)) / (forestWeight * total);
+                    biomeColor += forestWeight * (1 - stone) * forestFloor(i.worldPos.xz, pixelWidth, coverage, soilWeight);
+                }
                 [unroll]
                 for (int b = 0; b < 5; b++)
                 {
@@ -170,10 +247,11 @@ Shader "Custom/URP/BiomeTerrain"
 
                     int baseIndex = b * 3;
                     half3 localColor = 0;
-                    if (soil > 0)
+                    bool forest = b == 2 || b == 3;
+                    if (!forest && soil > 0)
                         localColor += soil * SAMPLE_TEXTURE2D_ARRAY_GRAD(_BiomeAlbedoArray, sampler_BiomeAlbedoArray,
                             geology.position.xz, baseIndex, geology.dx.xz, geology.dy.xz).rgb;
-                    if (grass > 0)
+                    if (!forest && grass > 0)
                         localColor += grass * SAMPLE_TEXTURE2D_ARRAY_GRAD(_BiomeAlbedoArray, sampler_BiomeAlbedoArray,
                             geology.position.xz, baseIndex + 1, geology.dx.xz, geology.dy.xz).rgb;
                     if (stone > 0)

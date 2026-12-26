@@ -1,4 +1,5 @@
 using System;
+using Generators.MeshGenerator;
 using UnityEngine;
 using WorldGeneration.Biomes;
 
@@ -10,8 +11,10 @@ namespace WorldGeneration.Terrain
         {
             try
             {
-                var contours = terrainSpawnData.heightMap.contours;
-                if (contours != null && contours.TrySample(position, out float ground)) return ground;
+                ContourSurface contourSurface = terrainSpawnData.heightMap.contours;
+                if (contourSurface != null && contourSurface.TrySample(position, out float ground)) 
+                    return ground;
+                
                 float scale = terrainSpawnData.meshSettings.meshScale;
 
                 float heightMapX = position.x / scale + 1;
@@ -31,15 +34,16 @@ namespace WorldGeneration.Terrain
                 float h11 = terrainSpawnData.heightMap.GetRawHeight(x1, z1);
 
                 // Below the split, interpolate to the foot instead of inventing a ramp to the lip.
-                var cliff = terrainSpawnData.heightMap.cliff;
+                CliffSurface cliff = terrainSpawnData.heightMap.cliff;
                 if (cliff != null && z1 == cliff.row && x0 >= cliff.first && x1 <= cliff.last)
                 {
                     h01 = cliff.foot[x0 - cliff.first];
                     h11 = cliff.foot[x1 - cliff.first];
                 }
 
-                if (contours?.HasWalls == true)
-                    return tx <= tz ? h00*(1-tz) + h01*(tz-tx) + h11*tx : h00*(1-tx) + h10*(tx-tz) + h11*tz;
+                if (contourSurface?.HasWalls == true)
+                    return tx <= tz ? h00 * (1 - tz) + h01 * (tz - tx) + h11 * tx : h00 * (1 - tx) + h10 * (tx - tz) + h11 * tz;
+                
                 float h0 = Mathf.Lerp(h00, h10, tx);
                 float h1 = Mathf.Lerp(h01, h11, tx);
 
@@ -55,8 +59,8 @@ namespace WorldGeneration.Terrain
         
         public static Vector3 SampleNormalContinuous(TerrainSpawnData terrainSpawnData, Vector3 position)
         {
-            var contours = terrainSpawnData.heightMap.contours;
-            if (contours != null && contours.TryGround(position,out _,out Vector3 groundNormal,out _))
+            ContourSurface contourSurface = terrainSpawnData.heightMap.contours;
+            if (contourSurface != null && contourSurface.TryGround(position,out _,out Vector3 groundNormal,out _))
                 return groundNormal;
             const float spacing = 1f;
 

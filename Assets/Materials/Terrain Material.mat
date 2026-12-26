@@ -97,6 +97,8 @@ Material:
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
+    - _ForestPatchSize: 9
+    - _ForestSoil: 0.62
     - _GlossMapScale: 1
     - _Glossiness: 0
     - _GlossyReflections: 1
@@ -106,6 +108,7 @@ Material:
     - _GrassUpSharpness: 0.1
     - _GrassUpStart: 0.95
     - _GrassUpThreshold: 0.94
+    - _LightForestSoil: 0.32
     - _Metallic: 0
     - _Mode: 0
     - _MountainMoss: 0

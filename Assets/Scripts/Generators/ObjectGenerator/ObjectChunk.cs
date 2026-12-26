@@ -23,13 +23,19 @@ namespace Generators.ObjectGenerator
             objectSpawnContext = new ObjectSpawnContext(terrainSpawnData, parent, biomeProvider, objectPoolManager);
             spawners.Add(new TreeSpawner());
             spawners.Add(new RockSpawner());
+            spawners.Add(new TalusSpawner());
+            spawners.Add(new StumpSpawner(spawnedObjects));
+            spawners.Add(new MossyLogSpawner(spawnedObjects));
         }
 
         public IEnumerable<SpawnStep> Spawn()
         {
             foreach (var spawner in spawners)
-            foreach (var step in spawner.Spawn(objectSpawnContext, distributionStrategy, random.Next(), spawnedObjects.Add))
-                yield return step;
+            {
+                int seed = spawner.UsesChunkSeed ? random.Next() : 0;
+                foreach (var step in spawner.Spawn(objectSpawnContext, distributionStrategy, seed, spawnedObjects.Add))
+                    yield return step;
+            }
         }
 
         public bool Despawn(int limit = int.MaxValue)

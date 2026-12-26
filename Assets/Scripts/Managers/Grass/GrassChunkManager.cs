@@ -34,7 +34,7 @@ namespace Managers.Grass
             try
             {
                 foreach (var step in grassChunkGenerator.Generate(grassChunk, data, biomeProvider,
-                             objectDistributionStrategy, WorldContextSettings.Seed,
+                             objectDistributionStrategy, WorldContextSettings.Seed, spacing: 0.5f,
                              fallbackMesh: fallbackMesh, fallbackMaterial: fallbackMaterial))
                     yield return step;
 

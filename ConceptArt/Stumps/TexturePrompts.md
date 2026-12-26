@@ -1,0 +1,13 @@
+# Built-in ImageGen texture prompts
+
+## Bark
+
+Create a production game material texture, square seamless tileable diffuse albedo, filling image edge to edge. Orthographic FLAT straight-on scan of the material. No perspective, no object silhouette, no render lighting or cast shadows, no vignette, no labels or borders. Same medium brightness throughout. Painterly stylized northern fantasy forest game, hand painted angular brush facets and finer wood grain texture, moderately detailed, tactile, not photographic or cartoony. Vertical grain runs straight from bottom to top. Tile seamlessly both axes. Old dark spruce bark, muted umber gray-brown and cool deep brown crevices. About 14 long vertical interlocking ridges across the width, irregular staggered overlapping angular flakes and tapered splinters with subtle beveled edges, sharp thin near-black cracks. No moss, no branches.
+
+## Heartwood
+
+Create a production game material texture, square seamless tileable diffuse albedo, filling image edge to edge. Orthographic FLAT straight-on scan of the material. No perspective, no object silhouette, no render lighting or cast shadows, no vignette, no labels or borders. Same medium brightness throughout. Painterly stylized northern fantasy forest game, hand painted angular brush facets and finer wood grain texture, moderately detailed, tactile, not photographic or cartoony. Vertical grain runs straight from bottom to top. Tile seamlessly both axes. Exposed split interior pine wood with long fine irregular vertical fibers and occasional darker thin hairline splits, warm weathered honey cinnamon and light tan. Restrained contrast, mostly continuous wavy fibrous grain. Raw exposed heartwood only, no wood planks, no knots, no bark, no circles.
+
+## End Grain
+
+A square game material albedo texture for wood END GRAIN: straight orthographic top view of the cross section of a single very large aged pine. The entire square image is filled to all four edges and corners with the inner wood. NO outer bark, NO edge, no background. The central pith must be exactly at the dead center (50%,50%) of the square. About 14 clearly readable nested, complete, nearly circular growth rings out to the midpoint of an edge, slightly wobbly organic hand-painted curves with some irregular wider bands. Distinct dark brown fine lines and golden brown broad bands. Small dark brown central knot, a couple hairline radial drying cracks taper off before reaching center. Harmonized muted medium warm cinnamon and taupe palette, aged matte wood, stylized hand-painted game texture with restrained detail. Flat even unlit diffuse, no perspective, no 3D shading, no typography.

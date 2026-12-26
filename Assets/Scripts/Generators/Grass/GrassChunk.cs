@@ -53,8 +53,12 @@ namespace Generators.Grass
             }
         }
 
-        public void Draw()
+        public void Draw(Vector3 viewer)
         {
+            // Include a margin for the longest blades beyond the last visible root.
+            if (!hasBounds || bounds.SqrDistance(viewer) > 46f * 46f)
+                return;
+
             foreach (GrassRenderBatch batch in batches)
                 batch.Draw(bounds);
         }
