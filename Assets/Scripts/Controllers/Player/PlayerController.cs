@@ -1,5 +1,6 @@
 namespace Controllers.Player
 {
+    using Unity.Cinemachine;
     using UnityEngine;
 
     public class PlayerController : MonoBehaviour
@@ -36,7 +37,45 @@ namespace Controllers.Player
         
         void Start()
         {
+            ConfigurePlayerCamera();
             LockCursor();
+        }
+
+        private void ConfigurePlayerCamera()
+        {
+            if (!cameraTransform || !cameraTransform.TryGetComponent(out CinemachineBrain brain) || !brain.enabled)
+                return;
+
+            // The CharacterController moves in Update, so sample its target once afterwards.
+            brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
+            foreach (var child in brain.GetComponentsInChildren<CinemachineBrain>())
+            {
+                if (child.transform.parent == cameraTransform && !child.TryGetComponent<Camera>(out _)
+                    && child.ChannelMask == brain.ChannelMask)
+                    child.enabled = false;
+            }
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+            foreach (var rig in FindObjectsByType<CinemachineCamera>())
+            {
+                var target = rig.Target.TrackingTarget;
+                if (!target || !target.IsChildOf(transform) ||
+                    !rig.TryGetComponent(out CinemachineInputAxisController axes))
+                    continue;
+
+                foreach (var axis in axes.Controllers)
+                {
+                    var input = axis.Input;
+                    if (input == null || input.CancelDeltaTime ||
+                        (input.LegacyInput != "Mouse X" && input.LegacyInput != "Mouse Y"))
+                        continue;
+
+                    // Mouse axes already report displacement. Preserve the old gain at 60 Hz.
+                    input.LegacyGain /= 60f;
+                    input.CancelDeltaTime = true;
+                }
+            }
+#endif
         }
 
         void Update()

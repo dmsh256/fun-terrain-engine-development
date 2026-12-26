@@ -16,7 +16,7 @@ MonoBehaviour:
   seed: 155
   useRandomSeed: 0
   worldName: Stolen Sun
-  worldSizeInChunksX: 2
+  worldSizeInChunksX: 20
   worldStructureScale: 2
   borderMaterial: {fileID: 2100000, guid: d94e2146348e95e41a3afee7d025b689, type: 2}
   waterMaterial: {fileID: 2100000, guid: 1254d6fb20454904c9950beea3c9f179, type: 2}
@@ -36,11 +36,47 @@ MonoBehaviour:
     connectionPathSegments: 10
     trenchWidth: 300
   mountainSettings:
-    mountainsEnabled: 0
+    mountainsEnabled: 1
     mountainClusterCount: 30
-    mountainMaxRadius: 500
-    mountainMaxHeight: 1.5
+    mountainMaxRadius: 200
+    mountainMaxHeight: 0.6
     mountainMinHeight: 0.5
-    mountainPeakRadius: 500
+    mountainPeakRadius: 200
     mountainRidgeWidth: 500
-    amplificationStrength: 180
+    amplificationStrength: 100
+  cliffSettings:
+    enabled: 1
+    useTestShelf: 0
+    geology:
+      resolution: 256
+      radius: 150
+      fullRelief: 24
+      rockScale: 180
+      threshold: 0.2
+      interval: 10
+      minLength: 30
+      separation: 24
+    reliefFraction: 0.55
+    shoulderWidth: 24
+    height: 25
+    displacement: 1.5
+    formationDepth: 6
+    formationScale: 26
+    outcropBreaks: 0.42
+    rimVariation: 3
+    bedThickness: 4
+    rimExposureWidth: 3
+    recessErosion: 0.48
+    generateRockFormations: 1
+    rockSpacing: 4.8
+    rockCoverage: 0.94
+    minimumPillarDrop: 3
+    spurChance: 0.55
+    rockResolution: 8
+    talusHeight: 2.4
+    talusDensity: 0.55
+    talusPocketScale: 9
+    talusSpread: 2.7
+    talusSpacing: 1.3
+    chunk: {x: 0, y: 0}
+    length: 60

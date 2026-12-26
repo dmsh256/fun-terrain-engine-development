@@ -1,3 +1,4 @@
+using Managers.Chunks;
 using System.Collections.Generic;
 using Generators.ObjectGenerator;
 using Settings.Biome;
@@ -12,17 +13,19 @@ namespace Generators.Nature
     {
         private const float maxLeanAngle = 8f;
         private const float maxSlopeAngle = 25f;
-        private readonly List<Vector3> positions = new(2048);
         
-        public void Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
+        public IEnumerable<SpawnStep> Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
             int seed, System.Action<GameObject> emit, float spacing = 6f)
         {
-            positions.Clear();
-            objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing, positions);
-
-            for (int i = 0; i < positions.Count; i++)
+            foreach (var sample in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
             {
-                Vector3 localPosition = positions[i];
+                yield return SpawnStep.Checkpoint;
+                if (!sample.HasValue)
+                    continue;
+                Vector3 localPosition = sample.Value;
+                var cliff = objectSpawnContext.terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                if (cliff.rim > 0.45f || cliff.foot > 0.5f)
+                    continue;
                 float terrainHeight =
                     TerrainSampler.SampleHeightContinuous(objectSpawnContext.terrainSpawnData, localPosition);
                 
@@ -38,10 +41,12 @@ namespace Generators.Nature
                 if (!biome.hasTrees)
                     continue;
 
-                if (biome.trees == null)
+                if (biome.trees == null || biome.trees.Length == 0)
                     continue;
 
                 SpawnablePrefab spawnable = biome.trees[Random.Range(0, biome.trees.Length)];
+                if (spawnable == null || !spawnable.prefab)
+                    continue;
                 float densityNoise =
                     Mathf.PerlinNoise(localPosition.x * 0.05f, localPosition.z * 0.05f);
                 if (densityNoise > spawnable.density)
@@ -76,6 +81,7 @@ namespace Generators.Nature
                 instance.transform.localScale = Vector3.one * scale;
                 
                 emit(instance);
+                yield return SpawnStep.Activated;
             }
         }
     }

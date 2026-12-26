@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Octave settings 3
   m_EditorClassIdentifier: Assembly-CSharp::Generators.Noise.Generators.PerlinNoise.OctaveSettings
   noiseAmplitude: 0.04
-  noiseFrequency: 4
+  noiseFrequency: 8
   offset: {x: 64, y: 64}
   scale: 128

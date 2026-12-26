@@ -39,7 +39,7 @@ namespace Generators.HeightMap.HeightMapModifiers
             Vector2 perpendicular = toPoint - direction * along;
             
             float warp = Mathf.PerlinNoise(worldX * 0.1f, worldZ * 0.1f) - 0.5f;
-            perpendicular += new Vector2(-direction.y, direction.x) * warp * 3f;
+            perpendicular += new Vector2(-direction.y, direction.x) * (warp * 3f);
             float dist = perpendicular.magnitude;
 
             if (dist > halfWidth)

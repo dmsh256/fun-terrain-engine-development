@@ -1,3 +1,4 @@
+using Managers.Chunks;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,15 +10,8 @@ namespace Generators.Grass
         private readonly Dictionary<GrassRenderKey, GrassRenderBatch> batchesByRender = new(16);
         private readonly List<GrassRenderBatch> batches = new(16);
         
-        private ComputeBuffer matrixBuffer;
-        private ComputeBuffer argsBuffer;
-        private Material material;
-        private Mesh mesh;
         private Bounds bounds;
         private bool hasBounds;
-        private int instanceCount;
-        
-        private bool buffersBuilt;
 
         public void AddInstance(Mesh mesh, Material material, GrassInstance instance)
         {
@@ -50,32 +44,29 @@ namespace Generators.Grass
             }
         }
 
-        public void BuildBuffers()
+        public IEnumerable<SpawnStep> BuildBuffers()
         {
-            if (buffersBuilt)
-                return;
-
-            foreach (GrassRenderBatch batch in batches)
-                batch.BuildBuffers();
-
-            buffersBuilt = true;
+            foreach (GrassRenderBatch grassRenderBatch in batches)
+            {
+                yield return SpawnStep.Checkpoint;
+                grassRenderBatch.BuildBuffers();
+            }
         }
 
-        public void Draw()
+        public void Draw(Vector3 viewer)
         {
+            // Include a margin for the longest blades beyond the last visible root.
+            if (!hasBounds || bounds.SqrDistance(viewer) > 46f * 46f)
+                return;
+
             foreach (GrassRenderBatch batch in batches)
                 batch.Draw(bounds);
         }
 
         public void Release()
         {
-            if (!buffersBuilt)
-                return;
-
             foreach (GrassRenderBatch batch in batches)
                 batch.Release();
-
-            buffersBuilt = false;
         }
         
         private readonly struct GrassRenderKey : IEquatable<GrassRenderKey>
@@ -101,11 +92,6 @@ namespace Generators.Grass
                     return (mesh ? mesh.GetHashCode() : 0) * 397 ^ (material ? material.GetHashCode() : 0);
                 }
             }
-        }
-        
-        ~GrassChunk()
-        {
-            Release();
         }
     }
 }

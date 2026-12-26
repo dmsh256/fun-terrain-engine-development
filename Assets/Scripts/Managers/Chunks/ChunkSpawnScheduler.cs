@@ -1,85 +1,84 @@
+using System;
 using System.Collections.Generic;
-using Generators.ObjectGenerator;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace Managers.Chunks
 {
+    public enum SpawnStep { Checkpoint, Activated }
+
     public class ChunkSpawnScheduler
     {
-        private readonly Queue<TerrainChunk> spawnQueue = new();
-        private readonly List<ObjectChunk> chunksSpawning = new();
-
-        private readonly HashSet<Vector2> queuedCoords = new();
-        
+        private readonly Queue<TerrainChunk> queue = new();
+        private readonly HashSet<Vector2Int> queuedCoords = new();
         private readonly int maxChunkSpawnsPerFrame;
         private readonly int maxObjectsPerFrame;
+        private readonly long budgetTicks;
+        private readonly Func<TerrainChunk, IEnumerator<SpawnStep>> spawn;
+        private IEnumerator<SpawnStep> active;
+        private Vector2Int activeCoord;
 
-        private readonly System.Action<TerrainChunk> spawnAction;
-
-        public ChunkSpawnScheduler(int maxChunkSpawnsPerFrame, int maxObjectsPerFrame, System.Action<TerrainChunk> spawnAction)
+        public ChunkSpawnScheduler(int maxChunks, int maxObjects, float milliseconds,
+            Func<TerrainChunk, IEnumerator<SpawnStep>> spawn)
         {
-            this.maxChunkSpawnsPerFrame = maxChunkSpawnsPerFrame;
-            this.maxObjectsPerFrame = maxObjectsPerFrame;
-            this.spawnAction = spawnAction;
+            maxChunkSpawnsPerFrame = Math.Max(1, maxChunks);
+            maxObjectsPerFrame = Math.Max(1, maxObjects);
+            budgetTicks = (long)(Math.Max(0.1f, milliseconds) * Stopwatch.Frequency / 1000);
+            this.spawn = spawn;
         }
 
-        public void Enqueue(TerrainChunk terrainChunk)
+        public void Enqueue(TerrainChunk chunk)
         {
-            Vector2 coord = terrainChunk.coordinates;
-
-            if (queuedCoords.Contains(coord))
-                return;
-
-            spawnQueue.Enqueue(terrainChunk);
-            queuedCoords.Add(coord);
+            if (queuedCoords.Add(chunk.coordinates))
+                queue.Enqueue(chunk);
         }
 
-        public void RegisterSpawningChunk(ObjectChunk chunk)
-        {
-            chunksSpawning.Add(chunk);
-        }
+        public bool IsQueued(Vector2Int coord) => queuedCoords.Contains(coord);
 
         public void Update()
         {
-            ProcessSpawnQueue();
-            ProcessObjectSpawning();
-        }
+            if (active == null && queue.Count == 0)
+                return;
 
-        private void ProcessSpawnQueue()
-        {
-            int processed = 0;
-
-            while (spawnQueue.Count > 0 && processed < maxChunkSpawnsPerFrame)
+            long deadline = Stopwatch.GetTimestamp() + budgetTicks;
+            int started = 0;
+            int activated = 0;
+            do
             {
-                TerrainChunk terrainChunk = spawnQueue.Dequeue();
-                queuedCoords.Remove(terrainChunk.coordinates);
-                spawnAction.Invoke(terrainChunk);
-                processed++;
+                if (active == null)
+                {
+                    if (queue.Count == 0 || started >= maxChunkSpawnsPerFrame)
+                        return;
+
+                    TerrainChunk chunk = queue.Dequeue();
+                    activeCoord = chunk.coordinates;
+                    active = spawn(chunk);
+                    started++;
+                }
+
+                if (!active.MoveNext())
+                    CancelActive(activeCoord);
+                else if (active.Current == SpawnStep.Activated && ++activated >= maxObjectsPerFrame)
+                    return;
             }
-        }
-        
-        public bool IsQueued(Vector2 coord)
-        {
-            return queuedCoords.Contains(coord);
+            while (Stopwatch.GetTimestamp() < deadline);
         }
 
-        private void ProcessObjectSpawning()
+        public void CancelActive(Vector2Int coord)
         {
-            int remainingBudget = maxObjectsPerFrame;
+            if (active == null || activeCoord != coord)
+                return;
 
-            for (int i = chunksSpawning.Count - 1; i >= 0; i--)
-            {
-                if (remainingBudget <= 0)
-                    break;
+            active.Dispose();
+            active = null;
+            queuedCoords.Remove(coord);
+        }
 
-                ObjectChunk chunk = chunksSpawning[i];
-                int spawned = chunk.SpawnGradually(remainingBudget);
-
-                remainingBudget -= spawned;
-
-                if (spawned == 0)
-                    chunksSpawning.RemoveAt(i);
-            }
+        public void Clear()
+        {
+            CancelActive(activeCoord);
+            queue.Clear();
+            queuedCoords.Clear();
         }
     }
 }

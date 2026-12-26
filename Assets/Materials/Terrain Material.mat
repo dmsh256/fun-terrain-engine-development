@@ -93,9 +93,12 @@ Material:
     - _BiomeCount: 5
     - _BumpScale: 1
     - _ChunkSize: 1
+    - _Cull: 2
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
+    - _ForestPatchSize: 9
+    - _ForestSoil: 0.62
     - _GlossMapScale: 1
     - _Glossiness: 0
     - _GlossyReflections: 1
@@ -105,8 +108,10 @@ Material:
     - _GrassUpSharpness: 0.1
     - _GrassUpStart: 0.95
     - _GrassUpThreshold: 0.94
+    - _LightForestSoil: 0.32
     - _Metallic: 0
     - _Mode: 0
+    - _MountainMoss: 0
     - _MudHeightEnd: 5
     - _MudHeightStart: 0
     - _OcclusionStrength: 1
@@ -131,6 +136,7 @@ Material:
     - _ChunkOrigin: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _MossByBiome: {r: 0, g: 1, b: 0.45, a: 0.75}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

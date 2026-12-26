@@ -29,14 +29,16 @@ namespace Generators.ObjectGenerator
         private int maxChunkSpawnsPerFrame = 1;
         [SerializeField] 
         private int maxObjectsPerFrame = 10;
+        [SerializeField, Min(0.1f)]
+        private float spawnBudgetMilliseconds = 2f;
         
         [Header("Fallback only, optional")]
         [SerializeField]
         public Mesh grassMesh;
         public Material grassMaterial;
         
+        private readonly List<Vector2Int> toRemove = new();
         private Vector2Int currentChunkCoord;
-        private ObjectPoolManager objectPoolManager;
         
         public void Init(MeshSettings meshSettings, WorldSettings worldSettings)
         {
@@ -48,13 +50,16 @@ namespace Generators.ObjectGenerator
             if (!grassRenderer)
                 grassRenderer = gameObject.AddComponent<GrassIndirectRenderer>();
             
-            chunkSpawnScheduler = new ChunkSpawnScheduler(maxChunkSpawnsPerFrame, maxObjectsPerFrame, SpawnFromScheduler);
-            objectManager = new ObjectChunkManager(transform, chunkSpawnScheduler, new ObjectPoolManager(transform));
-            grassManager = new GrassChunkManager(grassRenderer, meshSettings, grassMesh, grassMaterial);
+            chunkSpawnScheduler = new ChunkSpawnScheduler(maxChunkSpawnsPerFrame, maxObjectsPerFrame, spawnBudgetMilliseconds, SpawnFromScheduler);
+            objectManager = new ObjectChunkManager(transform, new ObjectPoolManager(transform));
+            grassManager = new GrassChunkManager(grassRenderer, grassMesh, grassMaterial);
         }
         
         private void Update()
         {
+            // Retire old instances before reusing their coordinates or spending the spawn budget.
+            if (objectManager != null && objectManager.ProcessUnloading())
+                return;
             chunkSpawnScheduler?.Update();
         }
         
@@ -82,16 +87,16 @@ namespace Generators.ObjectGenerator
 
         public void UpdateLoadedChunks(Vector2Int currentChunkCoordinates, List<TerrainChunk> visibleChunks)
         {
-            List<Vector2Int> toRemove = new ();
-            objectManager.ForEachSpawned(coord =>
+            toRemove.Clear();
+            foreach (var coord in objectManager.SpawnedCoords)
             {
-                Vector2Int chunkCoord = new (coord.x, coord.y);
-                if (!IsWithinRadius(chunkCoord, currentChunkCoordinates))
+                if (!IsWithinRadius(coord, currentChunkCoordinates))
                     toRemove.Add(coord);
-            });
+            }
 
             foreach (Vector2Int coord in toRemove)
             {
+                chunkSpawnScheduler.CancelActive(coord);
                 grassManager.Remove(coord);
                 objectManager.Remove(coord);
             }
@@ -116,11 +121,12 @@ namespace Generators.ObjectGenerator
                    Mathf.Abs(sampleChunkCoordinates.y - currentChunksCoordinates.y) <= chunkLoadRadius;
         }
 
-        private void SpawnFromScheduler(TerrainChunk terrainChunk)
+        private IEnumerator<SpawnStep> SpawnFromScheduler(TerrainChunk terrainChunk)
         {
             Vector2Int chunkCoordinates = terrainChunk.coordinates;
-            if (objectManager.IsSpawned(chunkCoordinates))
-                return;
+            if (!terrainChunk.IsVisible() || !IsWithinRadius(chunkCoordinates, currentChunkCoord) ||
+                objectManager.IsSpawned(chunkCoordinates))
+                yield break;
 
             TerrainSpawnData terrainSpawnData = new(
                 new Vector2Int(chunkCoordinates.x, chunkCoordinates.y),
@@ -131,9 +137,13 @@ namespace Generators.ObjectGenerator
             IBiomeProvider biomeProvider = new LocalBiomeMapProvider(terrainChunk.terrainContextMap.biomeDensityMap,
                 worldSettings.biomes);
             
-            grassManager.Spawn(terrainChunk, biomeProvider);
-            objectManager.Spawn(terrainChunk, terrainSpawnData, biomeProvider);
-            
+            // Register before yielding so unloading also finds partially populated chunks.
+            ObjectChunk objects = objectManager.Create(terrainSpawnData, biomeProvider);
+            foreach (var step in grassManager.Spawn(terrainChunk, terrainSpawnData, biomeProvider))
+                yield return step;
+            foreach (var step in objects.Spawn())
+                yield return step;
+
             terrainChunk.ObjectsSpawned();
         }
         
@@ -149,6 +159,7 @@ namespace Generators.ObjectGenerator
 
         private void CleanupAllChunks()
         {
+            chunkSpawnScheduler?.Clear();
             grassManager?.Clear();
             objectManager?.Clear();
         }

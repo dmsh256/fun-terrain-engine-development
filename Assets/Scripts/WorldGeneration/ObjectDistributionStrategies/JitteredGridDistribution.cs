@@ -6,7 +6,7 @@ namespace WorldGeneration.ObjectDistributionStrategies
 {
     public class JitteredGridDistribution : IObjectDistributionStrategy
     {
-        public void GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float spacing, List<Vector3> positions)
+        public IEnumerable<Vector3?> GeneratePositions(TerrainSpawnData terrainSpawnData, int seed, float spacing)
         {
             int resolution = Mathf.RoundToInt(terrainSpawnData.meshSettings.meshWorldSize / spacing);
 
@@ -27,7 +27,7 @@ namespace WorldGeneration.ObjectDistributionStrategies
                     gridZ * spacing + jitterZ
                 );
 
-                positions.Add(localOffset);
+                yield return localOffset;
             }
         }
     }

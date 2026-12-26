@@ -12,8 +12,6 @@ namespace Generators.Grass
         [Header("Shader")]
         [SerializeField] private Shader indirectShader;
 
-        private Vector2 viewerXZ;
-        private Vector2 lastRebuildViewerXZ;
         
         private IReadOnlyList<GrassChunk> visibleChunks = Array.Empty<GrassChunk>();
         
@@ -34,7 +32,7 @@ namespace Generators.Grass
         {
             for (int i = 0; i < visibleChunks.Count; i++)
             {
-                visibleChunks[i].Draw();
+                visibleChunks[i].Draw(viewer.position);
             }
         }
     }
