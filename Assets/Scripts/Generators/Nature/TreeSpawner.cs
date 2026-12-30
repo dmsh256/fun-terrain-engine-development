@@ -13,19 +13,49 @@ namespace Generators.Nature
     {
         private const float maxLeanAngle = 8f;
         private const float maxSlopeAngle = 25f;
+        private readonly SpruceRootBuilder roots = new();
+
+        private static TreePrefab PickTree(TreePrefab[] treePrefabs)
+        {
+            float total = 0;
+            foreach (TreePrefab treePrefab in treePrefabs)
+                if (treePrefab != null && treePrefab.prefab) 
+                    total += Mathf.Max(0, treePrefab.treeWeight);
+            
+            if (total <= 0) 
+                return null;
+
+            float roll = Random.value * total;
+            TreePrefab lastTreePrefab = null;
+            foreach (TreePrefab treePrefab in treePrefabs)
+            {
+                if (treePrefab == null || !treePrefab.prefab || treePrefab.treeWeight <= 0) 
+                    continue;
+                
+                lastTreePrefab = treePrefab;
+                roll -= treePrefab.treeWeight;
+                if (roll <= 0) 
+                    return treePrefab;
+            }
+            
+            return lastTreePrefab;
+        }
         
         public IEnumerable<SpawnStep> Spawn(ObjectSpawnContext objectSpawnContext, IObjectDistributionStrategy objectDistributionStrategy,
             int seed, System.Action<GameObject> emit, float spacing = 6f)
         {
-            foreach (Vector3? sample in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
+            foreach (Vector3? samplePosition in objectDistributionStrategy.GeneratePositions(objectSpawnContext.terrainSpawnData, seed, spacing))
             {
                 yield return SpawnStep.Checkpoint;
-                if (!sample.HasValue)
+                
+                if (!samplePosition.HasValue)
                     continue;
-                Vector3 localPosition = sample.Value;
-                var cliff = objectSpawnContext.terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                
+                Vector3 localPosition = samplePosition.Value;
+                (float rim, float foot) cliff = objectSpawnContext.terrainSpawnData.heightMap.CliffInfluence(localPosition);
                 if (cliff.rim > 0.45f || cliff.foot > 0.5f)
                     continue;
+                
                 float terrainHeight =
                     TerrainSampler.SampleHeightContinuous(objectSpawnContext.terrainSpawnData, localPosition);
                 
@@ -44,7 +74,7 @@ namespace Generators.Nature
                 if (biome.trees == null || biome.trees.Length == 0)
                     continue;
 
-                SpawnablePrefab spawnable = biome.trees[Random.Range(0, biome.trees.Length)];
+                TreePrefab spawnable = PickTree(biome.trees);
                 if (spawnable == null || !spawnable.prefab)
                     continue;
                 float densityNoise =
@@ -79,8 +109,13 @@ namespace Generators.Nature
                 GameObject instance = objectSpawnContext.objectPoolManager.Spawn(prefab, placePosition, finalRotation, objectSpawnContext.parent);
 
                 instance.transform.localScale = Vector3.one * scale;
+                if (spawnable.spruceRoots)
+                    roots.Build(instance, objectSpawnContext.terrainSpawnData, localPosition, terrainHeight, spawnable.rootMaterial);
+                else if (instance.TryGetComponent(out SpruceRoots previousRoots))
+                    previousRoots.SetVisible(false);
                 
                 emit(instance);
+                
                 yield return SpawnStep.Activated;
             }
         }

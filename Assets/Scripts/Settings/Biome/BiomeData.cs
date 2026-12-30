@@ -29,7 +29,7 @@ namespace Settings.Biome
 
         [Header("Object Spawning")] 
         public bool hasTrees;
-        public SpawnablePrefab[] trees;
+        public TreePrefab[] trees;
 
         public bool hasRocks;
         public SpawnablePrefab[] rocks;
@@ -38,6 +38,13 @@ namespace Settings.Biome
         public SpawnablePrefab[] stumps;
         public GameObject fallenTreeArch;
         public GameObject mossyLog;
+
+        [Header("Rare flowers")]
+        public GameObject moonstar;
+
+        [Header("Forest landmarks and atmosphere")]
+        public GameObject stoneRuin;
+        public GameObject groundMist;
         
         [Header("Grass")]
         public bool hasGrass;

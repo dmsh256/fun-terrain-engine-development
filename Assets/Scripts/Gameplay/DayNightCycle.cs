@@ -15,12 +15,15 @@ namespace Gameplay
         }
 
         private const int PhaseCount = 3;
+        public static float Darkness { get; private set; }
+        private static readonly int ForestDarkness = Shader.PropertyToID("_ForestDarkness");
         [SerializeField] private Camera sceneCamera;
         [SerializeField, Min(1f)] private float secondsPerPhase = 120f;
         [SerializeField, Min(0f)] private float transitionSeconds = 12f;
         [SerializeField] private bool paused;
-        [Tooltip("Scrub in Play mode. Day starts at 0, evening at 1/3, night at 2/3.")]
-        [SerializeField, Range(0f, 1f)] private float cyclePosition;
+
+        [Tooltip("Scrub in Play mode. Day starts at 0, evening at 1/3, night at 2/3.")] [SerializeField, Range(0f, 1f)]
+        private float cyclePosition;
 
         [SerializeField] private Lighting evening = new()
         {
@@ -64,7 +67,9 @@ namespace Gameplay
                 fog = RenderSettings.fogColor,
                 fogDensity = RenderSettings.fogDensity
             };
-            if (sceneCamera) background = sceneCamera.backgroundColor;
+            if (sceneCamera) 
+                background = sceneCamera.backgroundColor;
+            
             lastPhase = -1;
             UpdateLighting();
         }
@@ -83,9 +88,13 @@ namespace Gameplay
             float remaining = (1 - (time - phase)) * secondsPerPhase;
             float duration = Mathf.Min(transitionSeconds, secondsPerPhase);
             float fade = duration > 0 ? Mathf.SmoothStep(1, 0, remaining / duration) : 0;
-            if (phase == lastPhase && fade == lastFade) return;
+            if (phase == lastPhase && fade == lastFade) 
+                return;
+            
             lastPhase = phase;
             lastFade = fade;
+            Darkness = Mathf.Lerp(phase * .5f, (phase + 1) % PhaseCount * .5f, fade);
+            Shader.SetGlobalFloat(ForestDarkness, Darkness);
             switch (phase)
             {
                 case 0: Apply(day, evening, fade, background, evening.fog); break;
@@ -98,7 +107,10 @@ namespace Gameplay
 
         private void OnDisable()
         {
-            if (sun) Apply(day, day, 0, background, background);
+            Darkness = 0;
+            Shader.SetGlobalFloat(ForestDarkness, 0);
+            if (sun) 
+                Apply(day, day, 0, background, background);
         }
 
         private void Apply(in Lighting from, in Lighting to, float fade, Color fromSky, Color toSky)
@@ -110,7 +122,9 @@ namespace Gameplay
             RenderSettings.ambientGroundColor = Color.Lerp(from.ground, to.ground, fade);
             RenderSettings.fogColor = Color.Lerp(from.fog, to.fog, fade);
             RenderSettings.fogDensity = Mathf.Lerp(from.fogDensity, to.fogDensity, fade);
-            if (sceneCamera) sceneCamera.backgroundColor = Color.Lerp(fromSky, toSky, fade);
+            
+            if (sceneCamera) 
+                sceneCamera.backgroundColor = Color.Lerp(fromSky, toSky, fade);
         }
     }
 }

@@ -24,11 +24,38 @@ MonoBehaviour:
   rockTexture: {fileID: 2800000, guid: f736fa6fbd1feef47aeb662d5de58056, type: 3}
   hasTrees: 1
   trees:
-  - prefab: {fileID: 100000, guid: a0bd7523e1445f147886c60f88830141, type: 3}
+  - prefab: {fileID: 8359548375101447735, guid: 6eb9ea2d3a9b8d445b4fac55a1754791, type: 3}
     density: 0.611
     yOffset: -0.5
     scaleMin: 1
     scaleMax: 6
+    treeWeight: 1
+    spruceRoots: 1
+    rootMaterial: {fileID: 2100000, guid: 7192f2c5e5012a442bcf16decc93e36d, type: 2}
+  - prefab: {fileID: 4029309939971972267, guid: c566fe59e94136041b3853a5d833feb2, type: 3}
+    density: 0.611
+    yOffset: -0.08
+    scaleMin: 0.89
+    scaleMax: 1.13
+    treeWeight: 0.02
+    spruceRoots: 0
+    rootMaterial: {fileID: 0}
+  - prefab: {fileID: 8007873603457717207, guid: fca8b4c5df1436f419db73ff96983295, type: 3}
+    density: 0.611
+    yOffset: -0.5
+    scaleMin: 1
+    scaleMax: 6
+    treeWeight: 0.09
+    spruceRoots: 1
+    rootMaterial: {fileID: 2100000, guid: 7192f2c5e5012a442bcf16decc93e36d, type: 2}
+  - prefab: {fileID: 3856739207051044945, guid: 0e6afe29dfe2aa04d9f3c7d6972410b8, type: 3}
+    density: 0.611
+    yOffset: -0.45
+    scaleMin: 2.15
+    scaleMax: 3.35
+    treeWeight: 0.125
+    spruceRoots: 1
+    rootMaterial: {fileID: 2100000, guid: 7192f2c5e5012a442bcf16decc93e36d, type: 2}
   hasRocks: 1
   rocks:
   - prefab: {fileID: 1930797858159966145, guid: e946f3487c0f84a4ba62586a377e059f, type: 3}
@@ -114,6 +141,9 @@ MonoBehaviour:
     scaleMax: 1.08
   fallenTreeArch: {fileID: 7068926406761448221, guid: 1ae773443d85f894fa63b2f4f56440b0, type: 3}
   mossyLog: {fileID: 5089709682996482286, guid: ff5dab3852d37c745a01ccf093d2ce87, type: 3}
+  moonstar: {fileID: 5425737026261685174, guid: 9f2e3e71c146adb479c8ba61ec459098, type: 3}
+  stoneRuin: {fileID: 6801458959319534243, guid: 31972fca170a8b24c9cb005e8e6f338d, type: 3}
+  groundMist: {fileID: 56945951223922741, guid: 78df5af63163c5b4aa1d1a7263f6ad51, type: 3}
   hasGrass: 1
   grassDensity: 0.494
   grassVariants:

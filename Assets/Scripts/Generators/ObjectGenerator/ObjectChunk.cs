@@ -26,6 +26,9 @@ namespace Generators.ObjectGenerator
             spawners.Add(new TalusSpawner());
             spawners.Add(new StumpSpawner(spawnedObjects));
             spawners.Add(new MossyLogSpawner(spawnedObjects));
+            spawners.Add(new MoonstarSpawner(spawnedObjects));
+            spawners.Add(new RuinSpawner(spawnedObjects));
+            spawners.Add(new GroundMistSpawner());
         }
 
         public IEnumerable<SpawnStep> Spawn()

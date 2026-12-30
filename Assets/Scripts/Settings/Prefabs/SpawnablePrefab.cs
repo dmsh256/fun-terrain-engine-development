@@ -19,4 +19,15 @@ namespace Settings.Prefabs
         [Range(0.1f, 35f)]
         public float scaleMax = 1f;
     }
+
+    [System.Serializable]
+    public sealed class TreePrefab : SpawnablePrefab
+    {
+        [Min(0f), Tooltip("Relative chance of being selected by the tree spawner.")]
+        public float treeWeight = 1f;
+
+        [Tooltip("Grow terrain-following roots using the living spruce bark atlas.")]
+        public bool spruceRoots;
+        public Material rootMaterial;
+    }
 }
