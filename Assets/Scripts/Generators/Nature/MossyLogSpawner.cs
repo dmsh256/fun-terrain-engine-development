@@ -70,7 +70,7 @@ namespace Generators.Nature
                 {
                     float x = halfLength * j / 8;
                     Vector3 p = center + right * x;
-                    (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(p);
+                    (float rim, float foot) cliff = terrainSpawnData.surface.CliffInfluence(p);
                     if (cliff.rim > .25f || cliff.foot > .35f ||
                         !context.biomeProvider.GetBiomeAtWorld(p, terrainSpawnData.meshSettings.meshScale, out BiomeData ground)
                         || ground.isWater || !ground.mossyLog)

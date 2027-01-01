@@ -1,10 +1,12 @@
 using System.Collections.Generic;
-using TerrainHeights = Generators.HeightMap.HeightMap;
+using Generators.MeshGenerator;
+using Generators.Rocks;
 using UnityEngine;
 using WorldGeneration.Geology;
-using CliffSample = Generators.MeshGenerator.CliffTerrainModifier.CliffSample;
+using TerrainHeights = Generators.HeightMap.HeightMap;
+using CliffSample = Generators.Cliffs.CliffTerrainModifier.CliffSample;
 
-namespace Generators.MeshGenerator
+namespace Generators.Cliffs
 {
     // A continuous, world-planned cut. Grid edges own their column, including on chunk borders.
     public sealed class ContourSurface
@@ -20,7 +22,9 @@ namespace Generators.MeshGenerator
         private const float BlockWidthFraction = 0.34f;
         private const float BlockHeightInBeds = 1.5f;
         private const float BedSlopeX = 0.09f;
+
         private const float BedSlopeZ = -0.06f;
+
         // Block dimensions are fractions of the tilted bed and joint spacing.
         private const float RoofHeight = 0.77f, RoofVariation = 0.16f;
         private const float JointWidth = 0.84f, WidthVariation = 0.14f;
@@ -103,13 +107,13 @@ namespace Generators.MeshGenerator
             }
 
             for (int z = 1; z <= intervalCount; z++)
-                for (int x = 1; x <= intervalCount; x++)
-                {
-                    int key = 2 * ((z - 1) * intervalCount + x - 1);
-                    Vector3 a = Point(x, z), b = Point(x + 1, z), c = Point(x, z + 1), d = Point(x + 1, z + 1);
-                    Triangle(key, a, c, d, field[x, z], field[x, z + 1], field[x + 1, z + 1]);
-                    Triangle(key + 1, d, b, a, field[x + 1, z + 1], field[x + 1, z], field[x, z]);
-                }
+            for (int x = 1; x <= intervalCount; x++)
+            {
+                int key = 2 * ((z - 1) * intervalCount + x - 1);
+                Vector3 a = Point(x, z), b = Point(x + 1, z), c = Point(x, z + 1), d = Point(x + 1, z + 1);
+                Triangle(key, a, c, d, field[x, z], field[x, z + 1], field[x + 1, z + 1]);
+                Triangle(key + 1, d, b, a, field[x + 1, z + 1], field[x + 1, z], field[x, z]);
+            }
 
             return (low, high);
 
@@ -130,7 +134,8 @@ namespace Generators.MeshGenerator
             bool Cut(Vector3 a, Vector3 b, CliffSample sampleA, CliffSample sampleB, out Column column)
             {
                 column = default;
-                if (sampleA.uphill == sampleB.uphill || sampleA.downhill == Vector2.zero || sampleB.downhill == Vector2.zero ||
+                if (sampleA.uphill == sampleB.uphill || sampleA.downhill == Vector2.zero ||
+                    sampleB.downhill == Vector2.zero ||
                     sampleA.distance + sampleB.distance >
                     (sampleA.warpedPosition - sampleB.warpedPosition).magnitude + EdgeDistanceTolerance ||
                     Vector2.Dot(sampleA.downhill, sampleB.downhill) < MinimumNormalDot) return false;
@@ -140,7 +145,7 @@ namespace Generators.MeshGenerator
                     (a, b) = (b, a);
                     (sampleA, sampleB) = (sampleB, sampleA);
                 }
-                
+
                 float distanceSum = Mathf.Max(MinimumDistanceSum, sampleA.distance + sampleB.distance);
                 float edgeFraction = Mathf.Clamp(sampleA.distance / distanceSum, EdgeInset, 1f - EdgeInset);
                 float halfDrop = Mathf.Lerp(sampleA.halfDrop, sampleB.halfDrop, edgeFraction);
@@ -156,13 +161,16 @@ namespace Generators.MeshGenerator
                 // Never interpolate an arc length across the wrap of a closed contour.
                 bool samePathSection = sampleA.pathId == sampleB.pathId &&
                                        Mathf.Abs(sampleA.pathDistance - sampleB.pathDistance) < MaxPathSteps * step;
-                column = new Column(cutPoint + Vector3.up * halfDrop, cutPoint - Vector3.up * (halfDrop - depositDepth), direction,
-                    samePathSection ? sampleA.pathId : 0, Mathf.Lerp(sampleA.pathDistance, sampleB.pathDistance, edgeFraction));
+                column = new Column(cutPoint + Vector3.up * halfDrop, cutPoint - Vector3.up * (halfDrop - depositDepth),
+                    direction,
+                    samePathSection ? sampleA.pathId : 0,
+                    Mathf.Lerp(sampleA.pathDistance, sampleB.pathDistance, edgeFraction));
 
                 return true;
             }
 
-            void Triangle(int key, Vector3 a, Vector3 b, Vector3 c, CliffSample sampleA, CliffSample sampleB, CliffSample sampleC)
+            void Triangle(int key, Vector3 a, Vector3 b, Vector3 c, CliffSample sampleA, CliffSample sampleB,
+                CliffSample sampleC)
             {
                 bool cutsAB = Cut(a, b, sampleA, sampleB, out Column columnAB);
                 bool cutsBC = Cut(b, c, sampleB, sampleC, out Column columnBC);
@@ -237,34 +245,34 @@ namespace Generators.MeshGenerator
                 float staggeredV = v + 0.5f * CliffSurface.Sample(bedIndex, seed + 31);
                 int firstBlockU = Mathf.FloorToInt(staggeredU), firstBlockV = Mathf.FloorToInt(staggeredV);
                 for (int j = firstBlockV; j <= firstBlockV + 1; j++)
-                    for (int i = firstBlockU; i <= firstBlockU + 1; i++)
-                    {
-                        int blockSeed = CliffPattern.CellSeed(seed, i, j, bedIndex);
-                        float localU = staggeredU - i, localV = staggeredV - j;
-                        float roof = RoofHeight + RoofVariation * CliffSurface.Sample(blockSeed, 11);
-                        float extent = PlaneExit(localHeight, bedDelta, roof, RoofTaper);
-                        if (extent <= furthestExit)
-                            continue;
+                for (int i = firstBlockU; i <= firstBlockU + 1; i++)
+                {
+                    int blockSeed = CliffPattern.CellSeed(seed, i, j, bedIndex);
+                    float localU = staggeredU - i, localV = staggeredV - j;
+                    float roof = RoofHeight + RoofVariation * CliffSurface.Sample(blockSeed, 11);
+                    float extent = PlaneExit(localHeight, bedDelta, roof, RoofTaper);
+                    if (extent <= furthestExit)
+                        continue;
 
-                        float width = JointWidth + WidthVariation * CliffSurface.Sample(blockSeed, 17);
-                        extent = Mathf.Min(extent, PlaneExit(localU, deltaU, width, SideTaper));
-                        if (extent <= furthestExit)
-                            continue;
+                    float width = JointWidth + WidthVariation * CliffSurface.Sample(blockSeed, 17);
+                    extent = Mathf.Min(extent, PlaneExit(localU, deltaU, width, SideTaper));
+                    if (extent <= furthestExit)
+                        continue;
 
-                        float depth = JointDepth + DepthVariation * CliffSurface.Sample(blockSeed, 23);
-                        extent = Mathf.Min(extent, PlaneExit(localV, deltaV, depth, SideTaper));
-                        if (extent <= furthestExit)
-                            continue;
+                    float depth = JointDepth + DepthVariation * CliffSurface.Sample(blockSeed, 23);
+                    extent = Mathf.Min(extent, PlaneExit(localV, deltaV, depth, SideTaper));
+                    if (extent <= furthestExit)
+                        continue;
 
-                        // The front plane controls burial, dip and strike independently
-                        // of the joint planes. Its tilt can expose a small overhang.
-                        float dip = MaxDip * CliffSurface.Sample(blockSeed, 29);
-                        float strike = MaxStrike * CliffSurface.Sample(blockSeed, 37);
-                        float resistance = FaceResistance + ResistanceVariation * CliffSurface.Sample(blockSeed, 43);
-                        float faceExit = (resistance + dip * localHeight + strike * (localU - localV))
-                                         / (1 - dip * bedDelta - strike * (deltaU - deltaV));
-                        furthestExit = Mathf.Max(furthestExit, Mathf.Min(extent, faceExit));
-                    }
+                    // The front plane controls burial, dip and strike independently
+                    // of the joint planes. Its tilt can expose a small overhang.
+                    float dip = MaxDip * CliffSurface.Sample(blockSeed, 29);
+                    float strike = MaxStrike * CliffSurface.Sample(blockSeed, 37);
+                    float resistance = FaceResistance + ResistanceVariation * CliffSurface.Sample(blockSeed, 43);
+                    float faceExit = (resistance + dip * localHeight + strike * (localU - localV))
+                                     / (1 - dip * bedDelta - strike * (deltaU - deltaV));
+                    furthestExit = Mathf.Max(furthestExit, Mathf.Min(extent, faceExit));
+                }
             }
 
             return Mathf.Min(furthestExit, 2);
@@ -301,6 +309,7 @@ namespace Generators.MeshGenerator
 
         internal Vector2 GridInfluence(int x, int z) => ground.GridInfluence(x, z);
         internal Vector2 GroundInfluence(Vector3 p, Patch patch) => ground.GroundInfluence(p, patch);
+        internal Vector2 SampleGridInfluence(Vector3 local) => ground.SampleGridInfluence(local);
         public Vector2 SampleInfluence(Vector3 local) => ground.SampleInfluence(local);
         internal float FootprintHeight(Vector3 local, float[,] heights) => ground.FootprintHeight(local, heights);
         public bool TrySample(Vector3 local, out float height) => ground.TrySample(local, out height);

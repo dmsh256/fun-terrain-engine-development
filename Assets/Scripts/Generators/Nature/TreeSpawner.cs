@@ -52,7 +52,7 @@ namespace Generators.Nature
                     continue;
                 
                 Vector3 localPosition = samplePosition.Value;
-                (float rim, float foot) cliff = objectSpawnContext.terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                (float rim, float foot) cliff = objectSpawnContext.terrainSpawnData.surface.CliffInfluence(localPosition);
                 if (cliff.rim > 0.45f || cliff.foot > 0.5f)
                     continue;
                 

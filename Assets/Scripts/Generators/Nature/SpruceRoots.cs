@@ -160,7 +160,7 @@ namespace Generators.Nature
                 if (p.x < 0 || p.z < 0 || p.x >= size || p.z >= size)
                     return false;
 
-                (float rim, float foot) cliff = terrain.heightMap.CliffInfluence(p);
+                (float rim, float foot) cliff = terrain.surface.CliffInfluence(p);
                 if (cliff.rim > .55f || cliff.foot > .65f) 
                     return false;
                 

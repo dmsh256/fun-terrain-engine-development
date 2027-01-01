@@ -127,6 +127,9 @@ Material:
     - _SoilNoiseScale: 0.05
     - _SpecularHighlights: 1
     - _SrcBlend: 1
+    - _SurfaceDetail: 1
+    - _SurfaceRange: 32
+    - _SurfaceRelief: 1
     - _TextureScale: 1
     - _UVSec: 0
     - _ZWrite: 1

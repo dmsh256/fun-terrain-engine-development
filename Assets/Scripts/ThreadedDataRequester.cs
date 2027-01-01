@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using System;
 using System.Threading;
@@ -10,6 +10,8 @@ public class ThreadedDataRequester : MonoBehaviour
     private static ThreadedDataRequester instance;
     private readonly Queue<ThreadInfo> dataQueue = new();
     private readonly Queue<Work> pending = new();
+    private readonly Queue<Work> nearby = new();
+    private bool preferNearby = true;
     private int maxWorkers;
     private int inFlight;
     private volatile bool stopped;
@@ -43,6 +45,12 @@ public class ThreadedDataRequester : MonoBehaviour
     {
         // Producers run on the main thread. Only completed results cross threads.
         instance.pending.Enqueue(new Work(generateData, callback));
+    }
+
+    // Interleave close-up work with world streaming without starving either queue.
+    internal static void RequestNearby(Func<object> generate, Action<object> callback)
+    {
+        instance.nearby.Enqueue(new Work(generate, callback));
     }
 
     private void DataThread(object state)
@@ -88,9 +96,11 @@ public class ThreadedDataRequester : MonoBehaviour
         }
 
         // Include results waiting for the main thread in the limit to bound memory pressure.
-        while (inFlight < maxWorkers && pending.Count > 0)
+        while (inFlight < maxWorkers && (pending.Count > 0 || nearby.Count > 0))
         {
-            ThreadPool.QueueUserWorkItem(DataThread, pending.Dequeue());
+            bool local = pending.Count == 0 || (preferNearby && nearby.Count > 0);
+            preferNearby = !local;
+            ThreadPool.QueueUserWorkItem(DataThread, local ? nearby.Dequeue() : pending.Dequeue());
             inFlight++;
         }
     }

@@ -1,5 +1,6 @@
 using Managers.Chunks;
 using System.Collections.Generic;
+using Generators.Cliffs;
 using Generators.MeshGenerator;
 using Generators.ObjectGenerator;
 using Settings.Biome;

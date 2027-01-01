@@ -38,7 +38,7 @@ namespace Generators.Nature
                 if (!context.biomeProvider.GetBiomeAtWorld(center, terrainSpawnData.meshSettings.meshScale, out BiomeData biomeData)
                     || biomeData.isWater || !biomeData.fallenTreeArch) continue;
                 
-                (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(center);
+                (float rim, float foot) cliff = terrainSpawnData.surface.CliffInfluence(center);
                 if (cliff.rim > .25f || cliff.foot > .35f) 
                     continue;
 

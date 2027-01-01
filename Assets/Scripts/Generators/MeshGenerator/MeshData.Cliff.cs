@@ -41,17 +41,6 @@ namespace Generators.MeshGenerator
                 }
             }
 
-            // Separate wall normals give a sharp lip. Collapse each end to a triangle fan.
-            int Index(int col, int level)
-            {
-                if (col == 0)
-                    return face;
-                if (col == spans)
-                    return count - 1;
-
-                return face + 1 + (col - 1) * (cliffSurface.rows + 1) + level;
-            }
-
             for (int col = 0; col <= spans; col++)
             {
                 int levels = col == 0 || col == spans ? 0 : cliffSurface.rows;
@@ -70,6 +59,19 @@ namespace Generators.MeshGenerator
                 int c = Index(col, level + 1), d = Index(col + 1, level + 1);
                 if (a != c) AddTriangle(a, c, d);
                 if (b != d) AddTriangle(d, b, a);
+            }
+
+            return;
+
+            // Separate wall normals give a sharp lip. Collapse each end to a triangle fan.
+            int Index(int col, int level)
+            {
+                if (col == 0)
+                    return face;
+                if (col == spans)
+                    return count - 1;
+
+                return face + 1 + (col - 1) * (cliffSurface.rows + 1) + level;
             }
         }
     }

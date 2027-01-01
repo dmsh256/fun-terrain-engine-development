@@ -35,7 +35,7 @@ namespace Generators.Grass
                     continue;
                 
                 Vector3 localPosition = sample.Value;
-                (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(localPosition);
+                (float rim, float foot) cliff = terrainSpawnData.surface.CliffInfluence(localPosition);
                 if (cliff.rim > 0.92f || cliff.foot > 0.82f)
                     continue;
                 

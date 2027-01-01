@@ -1,9 +1,10 @@
 using System.Collections.Generic;
-using TerrainHeights = Generators.HeightMap.HeightMap;
+using Generators.MeshGenerator;
 using UnityEngine;
 using WorldGeneration.Geology;
+using TerrainHeights = Generators.HeightMap.HeightMap;
 
-namespace Generators.MeshGenerator
+namespace Generators.Cliffs
 {
     internal static class CliffTerrainModifier
     {
@@ -31,7 +32,7 @@ namespace Generators.MeshGenerator
             SampleSegments(segments, field, heights, cliffPlan, origin, step, surface.phase);
             ShapeShoulders(field, heights, cliffPlan, step, surface.phase);
             bool hasInfluence = SetInfluence(field, surface.ground, cliffPlan.rimExposureWidth, intervalCount);
-            var (low, high) = surface.BuildPatches(heights, field);
+            (float low, float high) = surface.BuildPatches(heights, field);
 
             if (surface.HasWalls && cliffPlan.rocks != null)
             {
@@ -56,12 +57,13 @@ namespace Generators.MeshGenerator
             {
                 Vector2 worldPosition = origin + new Vector2(x - 1, y - 1) * step;
                 float formationU = (CliffPattern.Cosine * worldPosition.x + CliffPattern.Sine * worldPosition.y)
-                                   / cliffPlan.formationScale + phase;
+                    / cliffPlan.formationScale + phase;
                 float formationV = (CliffPattern.Cosine * worldPosition.y - CliffPattern.Sine * worldPosition.x)
-                                   / cliffPlan.formationScale - phase;
+                    / cliffPlan.formationScale - phase;
                 // Fixed noise offsets keep the two warp axes independent.
                 sample.formationOffset = cliffPlan.formationDepth * new Vector2(
-                    CliffSurface.Noise(formationU + 11, formationV), CliffSurface.Noise(formationV - 29, formationU + 47));
+                    CliffSurface.Noise(formationU + 11, formationV),
+                    CliffSurface.Noise(formationV - 29, formationU + 47));
                 float rimU = worldPosition.x / rimNoiseScale + phase, rimV = worldPosition.y / rimNoiseScale - phase;
                 sample.warpedPosition = worldPosition - sample.formationOffset + cliffPlan.rimVariation * new Vector2(
                     CliffSurface.Noise(rimU, rimV), CliffSurface.Noise(rimV + 31, rimU - 17));
@@ -88,7 +90,8 @@ namespace Generators.MeshGenerator
                     }
 
                     Vector2 delta = sample.warpedPosition - segment.a;
-                    float segmentFraction = Mathf.Clamp01(Vector2.Dot(delta, segmentDirection) / segmentDirection.sqrMagnitude);
+                    float segmentFraction =
+                        Mathf.Clamp01(Vector2.Dot(delta, segmentDirection) / segmentDirection.sqrMagnitude);
                     Vector2 offset = delta - segmentDirection * segmentFraction;
                     if (offset.sqrMagnitude >= sample.distance * sample.distance)
                         continue;
@@ -100,7 +103,8 @@ namespace Generators.MeshGenerator
                     sample.uphill = Vector2.Dot(offset, segment.downhill) <= 0;
                     // Recesses weather down into saddles between resistant spurs.
                     float projection = Vector2.Dot(sample.formationOffset, sample.downhill);
-                    float erosion = Mathf.SmoothStep(0, cliffPlan.recessErosion, -projection / RecessDepthForFullShelter);
+                    float erosion = Mathf.SmoothStep(0, cliffPlan.recessErosion,
+                        -projection / RecessDepthForFullShelter);
                     sample.halfDrop = Mathf.Clamp(
                         0.5f * (1 - erosion) * Mathf.Lerp(segment.startDrop, segment.endDrop, segmentFraction),
                         0, Mathf.Max(0, sample.originalHeight - cliffPlan.water));
@@ -108,7 +112,8 @@ namespace Generators.MeshGenerator
             }
         }
 
-        private static void ShapeShoulders(CliffSample[,] field, float[,] heights, CliffPlan cliffPlan, float step, float phase)
+        private static void ShapeShoulders(CliffSample[,] field, float[,] heights, CliffPlan cliffPlan, float step,
+            float phase)
         {
             int intervalCount = heights.GetLength(0) - 3;
             // Form a wedge from the actual lower shoulder. Sample accumulation
@@ -137,20 +142,26 @@ namespace Generators.MeshGenerator
                 sample.footWidth = Mathf.Min(cliffPlan.shoulder, BareFootWidth);
                 if (cliffPlan.talusHeight > 0)
                 {
-                    float pocket = CliffSurface.Noise(contourPosition.x / cliffPlan.talusPocketScale + phase, contourPosition.y / cliffPlan.talusPocketScale - 53);
-                    float shelter = Mathf.Clamp01(-Vector2.Dot(sample.formationOffset, sample.downhill) / RecessDepthForFullShelter);
+                    float pocket = CliffSurface.Noise(contourPosition.x / cliffPlan.talusPocketScale + phase,
+                        contourPosition.y / cliffPlan.talusPocketScale - 53);
+                    float shelter = Mathf.Clamp01(-Vector2.Dot(sample.formationOffset, sample.downhill) /
+                                                  RecessDepthForFullShelter);
                     float supply = Mathf.SmoothStep(0, 1, BaseDebrisSupply + pocket + ShelterBonus * shelter);
-                    sample.depositDepth = Mathf.Min(cliffPlan.talusHeight, MaxDepositPerHalfDrop * sample.halfDrop) * supply;
-                    sample.footWidth = Mathf.Min(cliffPlan.shoulder, TalusBaseWidth + cliffPlan.talusSpread * sample.depositDepth);
+                    sample.depositDepth = Mathf.Min(cliffPlan.talusHeight, MaxDepositPerHalfDrop * sample.halfDrop) *
+                                          supply;
+                    sample.footWidth = Mathf.Min(cliffPlan.shoulder,
+                        TalusBaseWidth + cliffPlan.talusSpread * sample.depositDepth);
                 }
 
                 float blend = Mathf.SmoothStep(1, 0, sample.distance / cliffPlan.shoulder);
                 float fill = sample.depositDepth * Mathf.Clamp01(1 - sample.distance / sample.footWidth);
-                heights[x, z] = sample.originalHeight + (sample.uphill ? sample.halfDrop * blend : fill - sample.halfDrop * blend);
+                heights[x, z] = sample.originalHeight +
+                                (sample.uphill ? sample.halfDrop * blend : fill - sample.halfDrop * blend);
             }
         }
 
-        private static bool SetInfluence(CliffSample[,] field, CliffGroundSampler ground, float rimExposureWidth, int intervalCount)
+        private static bool SetInfluence(CliffSample[,] field, CliffGroundSampler ground, float rimExposureWidth,
+            int intervalCount)
         {
             bool hasInfluence = false;
             for (int z = 0; z <= intervalCount; z++)
@@ -159,7 +170,8 @@ namespace Generators.MeshGenerator
                 ref CliffSample sample = ref field[x + 1, z + 1];
                 if (sample.halfDrop <= 0) continue;
                 float width = sample.uphill ? rimExposureWidth : sample.footWidth;
-                float weight = Mathf.Clamp01(1 - sample.distance / width) * CliffGroundSampler.Strength(2 * sample.halfDrop);
+                float weight = Mathf.Clamp01(1 - sample.distance / width) *
+                               CliffGroundSampler.Strength(2 * sample.halfDrop);
                 if (weight <= 0) continue;
                 ground.SetInfluence(x, z, sample.uphill ? new Vector2(weight, 0) : new Vector2(0, weight));
                 hasInfluence = true;
