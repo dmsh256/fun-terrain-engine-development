@@ -21,7 +21,7 @@ Each visible tile changes by one level at a time. Both ends of a pending blend m
 
 ## Integration
 
-The stream runs on visible, smooth-shaded LOD0 grids. Keep the highest chunk LOD set to 0 and its distance beyond the largest refinement radius. Other LOD meshes and flat shading retain the existing renderer. MeshGenerator builds each tile directly from TerrainSurface on a worker. Each owns local vertices and indices, including permanent cells and walls. Only ordinary faces subdivide.
+Chunk meshes use the same distance thresholds on plain and cliff terrain. Distant meshes simplify ordinary ground and retain the original triangles around walls and permanent surface features. Near the viewer, smooth-shaded chunks can switch from the base renderer to adaptive tiles. MeshGenerator builds each tile directly from TerrainSurface on a worker. Each owns local vertices and indices, including permanent cells and walls. Only ordinary faces subdivide.
 
 The original chunk mesh stays available for fallback and wall collision. The stream stages up to 48 hidden tile renderers per frame, then switches the entire region together. Revisiting a chunk requires only the surface and biome samples.
 
@@ -31,7 +31,7 @@ Relief is visual and seeded in world space. Set it to zero for a pure topology t
 
 TerrainChunk publishes a TerrainSurface after height modifiers and cliff shaping. Sample in chunk-local XZ metres. Height returns ground elevation in metres, and Sample also returns the upward face normal. The stable grid uses the same diagonal as LOD0. At seams, heights match while adjacent triangle normals can differ. Queries beyond a chunk can use one cell of padding and clamp beyond it.
 
-Ordinary collision uses LOD0 triangles even when the collision distance is selected by another LOD index. A physics-only grid can be generated before LOD0 arrives. Wall chunks use the stitched mesh for terrain collision. Cliff rocks use a separate mesh and collider owned by the chunk. Surface queries return ground beneath decorative rocks. Distant simplified meshes and animated detail displacement remain visual approximations.
+Ordinary collision uses LOD0 triangles even when the collision distance is selected by another LOD index. A physics-only grid can be generated before LOD0 arrives. Wall chunks use the stitched mesh for terrain collision. Cliff rocks use a separate mesh and collider owned by the chunk. Surface queries return ground beneath decorative rocks. Distant simplification and animated detail displacement affect rendering only.
 
 ## Persistent surface features
 

@@ -38,28 +38,29 @@ public class TerrainChunk
     private int previousLODIndex = -1;
     public TerrainSurface Surface { get; private set; }
     internal MeshFilter SurfaceFilter => meshFilter;
-    internal bool CanRefine => previousLODIndex == 0 && detailLevels[0].lod == 0 &&
+    internal bool CanRefine => previousLODIndex == 0 &&
         !meshSettings.useFlatShading && meshObject.activeInHierarchy && meshFilter.sharedMesh;
     
-    // Stream only the local tile layout. A distant wall chunk can also use LOD0.
+    // Prepare adaptive tile layouts only near the viewer.
     private readonly TerrainRefinement refinement;
 
-    internal bool TakeInitialTiles(out TerrainGrid layout)
+    internal bool TakeInitialTiles(out TerrainGrid terrainGrid)
     {
-        layout = lodMeshes[0].initialTiles;
+        terrainGrid = lodMeshes[0].initialTiles;
         lodMeshes[0].initialTiles = null;
-        return layout != null;
+        
+        return terrainGrid != null;
     }
 
     internal void RequestTiles(Action<object> completed)
     {
-        var surface = Surface;
-        var biomes = terrainContextMap.biomeDensityMap.primary;
+        TerrainSurface terrainSurface = Surface;
+        int[,] biomes = terrainContextMap.biomeDensityMap.primary;
         ThreadedDataRequester.RequestNearby(() =>
         {
             try
             {
-                return MeshGenerator.GenerateTiles(surface, biomes, sampleStartCoordinates);
+                return MeshGenerator.GenerateTiles(terrainSurface, biomes, sampleStartCoordinates);
             }
             catch (Exception error)
             {
@@ -112,8 +113,10 @@ public class TerrainChunk
         );
         bounds = new Bounds(chunkCenter, new Vector3(meshSettings.meshWorldSize, 0f, meshSettings.meshWorldSize));
         
-        meshObject = new GameObject("Terrain Chunk " + coordinates);
-        meshObject.layer = Mathf.RoundToInt(Mathf.Log(terrainLayerMask.value, 2));
+        meshObject = new GameObject("Terrain Chunk " + coordinates)
+        {
+            layer = Mathf.RoundToInt(Mathf.Log(terrainLayerMask.value, 2))
+        };
         MeshRenderer meshRenderer = meshObject.AddComponent<MeshRenderer>();
         meshFilter = meshObject.AddComponent<MeshFilter>();
         meshCollider = meshObject.AddComponent<MeshCollider>();
@@ -127,7 +130,7 @@ public class TerrainChunk
         lodMeshes = new LODMesh[detailLevels.Length];
         for (int i = 0; i < detailLevels.Length; i++)
         {
-            lodMeshes[i] = new LODMesh(detailLevels[i].lod);
+            lodMeshes[i] = new LODMesh(i == 0 ? 0 : detailLevels[i].lod);
             lodMeshes[i].UpdateCallback += UpdateTerrainChunk;
         }
 
@@ -247,10 +250,6 @@ public class TerrainChunk
                     break;
             }
 
-            // Keep the split rim and the collider on the same grid at every distance.
-            if (terrainContextMap.heightMap.HasWalls)
-                lodIndex = 0;
-
             if (lodIndex != previousLODIndex)
             {
                 LODMesh lodMesh = lodMeshes[lodIndex];
@@ -262,7 +261,7 @@ public class TerrainChunk
                 }
                 else if (!lodMesh.hasRequestedTerrainMesh)
                 {
-                    bool near = lodIndex == 0 && detailLevels[0].lod == 0 && !meshSettings.useFlatShading &&
+                    bool near = lodIndex == 0 && !meshSettings.useFlatShading &&
                                 refinement?.enabled == true && viewerDstFromNearestEdge <= refinement.Reach;
                     lodMesh.RequestMesh(Surface, terrainContextMap.biomeDensityMap.primary,
                         meshSettings, near ? sampleStartCoordinates : (Vector2?)null);
@@ -337,8 +336,11 @@ public class TerrainChunk
             return;
 
         // Reuse the stable LOD0 mesh, even while its renderer is replaced by tiles.
-        if (Surface.Map.HasWalls || (detailLevels[0].lod == 0 && lodMeshes[0].hasRequestedTerrainMesh))
+        if (Surface.Map.HasWalls || lodMeshes[0].hasRequestedTerrainMesh)
         {
+            if (!lodMeshes[0].hasRequestedTerrainMesh)
+                lodMeshes[0].RequestMesh(Surface, terrainContextMap.biomeDensityMap.primary, meshSettings, null);
+
             if (!lodMeshes[0].hasTerrainMesh) return;
             meshCollider.sharedMesh = lodMeshes[0].terrainMesh;
             if (cliffRocks) cliffRocks.EnableCollision();
@@ -445,9 +447,9 @@ internal class LODMesh
 
     private void OnMeshDataReceived(object meshDataObject)
     {
-        var (data, tiles) = ((MeshData, TerrainGrid))meshDataObject;
-        initialTiles = tiles;
-        terrainMesh = data.CreateMesh();
+        (MeshData meshData, TerrainGrid terrainGrid) = ((MeshData, TerrainGrid))meshDataObject;
+        initialTiles = terrainGrid;
+        terrainMesh = meshData.CreateMesh();
         hasTerrainMesh = true;
 
         UpdateCallback?.Invoke();
@@ -460,14 +462,15 @@ internal class LODMesh
         ColliderReady?.Invoke();
     }
 
-    public void RequestMesh(TerrainSurface surface, int[,] biomeDensityMap, MeshSettings meshSettings, Vector2? tileOrigin)
+    public void RequestMesh(TerrainSurface terrainSurface, int[,] biomeDensityMap, MeshSettings meshSettings, Vector2? tileOrigin)
     {
         hasRequestedTerrainMesh = true;
         ThreadedDataRequester.RequestData(() =>
         {
-            var tiles = tileOrigin.HasValue ? MeshGenerator.GenerateTiles(surface, biomeDensityMap, tileOrigin.Value) : null;
-            var data = MeshGenerator.GenerateTerrainMesh(surface, biomeDensityMap, meshSettings, levelOfDetail);
-            return (data, tiles);
+            TerrainGrid terrainGrid = tileOrigin.HasValue ? MeshGenerator.GenerateTiles(terrainSurface, biomeDensityMap, tileOrigin.Value) : null;
+            MeshData meshData = MeshGenerator.GenerateTerrainMesh(terrainSurface, biomeDensityMap, meshSettings, levelOfDetail);
+            
+            return (data: meshData, tiles: terrainGrid);
         }, OnMeshDataReceived);
     }
     

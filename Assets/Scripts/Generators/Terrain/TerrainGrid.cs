@@ -16,12 +16,12 @@ namespace Generators.Terrain
         internal const int West = 0, East = 1, South = 2, North = 3;
         internal static uint Side(int direction) => 255u << (8 * direction);
 
-        internal TerrainGrid(TerrainSurface terrainSurface, int[,] biomes, Vector2 origin)
+        internal TerrainGrid(TerrainSurface terrainSurface, int[,] biomes, Vector2 origin, int coarseStep = 0)
         {
             this.origin = origin;
             cells = terrainSurface.Cells;
             spacing = terrainSurface.Spacing;
-            stride = Mathf.Clamp(Mathf.RoundToInt(8f / spacing), 2, 8);
+            stride = coarseStep > 0 ? coarseStep : Mathf.Clamp(Mathf.RoundToInt(8f / spacing), 2, 8);
             columns = (cells + stride - 1) / stride;
             tileGeometries = new TileGeometry[columns * columns];
             borders = new uint[tileGeometries.Length];
@@ -31,12 +31,19 @@ namespace Generators.Terrain
             Dictionary<(Vector3, bool), Vector3> sums = new();
             Dictionary<(Vector3, bool), int> local = new();
             List<bool> wallVertices = new();
+            bool[] keepFullResolution = coarseStep > 0 ? FindDetailedBlocks() : null;
             for (int key = 0; key < tileGeometries.Length; key++)
             {
                 TileGeometry tile = tileGeometries[key] = new TileGeometry();
                 local.Clear();
                 int x0 = key % columns * stride, z0 = key / columns * stride;
                 int x1 = Mathf.Min(cells, x0 + stride), z1 = Mathf.Min(cells, z0 + stride);
+                if (keepFullResolution != null && !keepFullResolution[key])
+                {
+                    EmitCoarseBlock();
+                    continue;
+                }
+
                 for (int z = z0; z < z1; z++)
                 for (int x = x0; x < x1; x++)
                 {
@@ -67,6 +74,8 @@ namespace Generators.Terrain
 
                     Ground(0, a, c, d);
                     Ground(1, d, b, a);
+                    
+                    continue;
 
                     void Ground(int half, int i, int j, int k)
                     {
@@ -118,7 +127,54 @@ namespace Generators.Terrain
                     }
                 }
 
-                void Mark(int side, int bit) => borders[key] |= 1u << (8 * side + bit);
+                continue;
+
+                void EmitCoarseBlock()
+                {
+                    int col = key % columns, row = key / columns;
+                    bool west = col == 0 || keepFullResolution[key - 1];
+                    bool east = col == columns - 1 || keepFullResolution[key + 1];
+                    bool south = row == 0 || keepFullResolution[key - columns];
+                    bool north = row == columns - 1 || keepFullResolution[key + columns];
+                    int a = Corner(x0, z0), b = Corner(x1, z0);
+                    int c = Corner(x0, z1), d = Corner(x1, z1);
+                    if ((!west && !east && !south && !north) || (x1 - x0 == 1 && z1 - z0 == 1))
+                    {
+                        Face(a, c, d);
+                        Face(d, b, a);
+                        return;
+                    }
+
+                    // Fan each side to a shared interior point. Keep every base
+                    // sample along edges adjoining detailed blocks or other chunks.
+                    Vector3 p = new((x0 + x1) * spacing * .5f, 0, (z0 + z1) * spacing * .5f);
+                    p.y = terrainSurface.Height(p);
+                    int center = Vertex(p, false, contourSurface?.SampleGridInfluence(p) ?? default);
+                    EmitSide(x0, z0, 0, 1, z1 - z0, west, a, c);
+                    EmitSide(x0, z1, 1, 0, x1 - x0, north, c, d);
+                    EmitSide(x1, z1, 0, -1, z1 - z0, east, d, b);
+                    EmitSide(x1, z0, -1, 0, x1 - x0, south, b, a);
+                    
+                    return;
+
+                    void EmitSide(int x, int z, int dx, int dz, int length, bool full, int start, int end)
+                    {
+                        if (full)
+                            for (int i = 1; i < length; i++)
+                            {
+                                int vertex = Corner(x + i * dx, z + i * dz);
+                                Face(start, vertex, center);
+                                start = vertex;
+                            }
+
+                        Face(start, end, center);
+                    }
+                }
+
+                void Mark(int side, int bit)
+                {
+                    if (coarseStep == 0) borders[key] |= 1u << (8 * side + bit);
+                }
 
                 void Wall(System.Func<int, int> left, System.Func<int, int> right, int rows)
                 {
@@ -204,12 +260,39 @@ namespace Generators.Terrain
 
             return;
 
+            bool[] FindDetailedBlocks()
+            {
+                bool[] detailed = new bool[tileGeometries.Length];
+
+                if (contourSurface != null)
+                    foreach (int triangle in contourSurface.patches.Keys)
+                    {
+                        int cell = triangle / 2;
+                        Keep(cell % cells, cell / cells);
+                    }
+
+                if (cliffSurface != null)
+                    for (int x = cliffSurface.first - 1; x < cliffSurface.last - 1; x++)
+                        Keep(x, cliffSurface.row - 2);
+
+                if (terrainSurface.detail != null)
+                    for (int z = 0; z < cells; z++)
+                    for (int x = 0; x < cells; x++)
+                        if (terrainSurface.IsRefined(x, z)) Keep(x, z);
+
+                return detailed;
+
+                void Keep(int x, int z) => detailed[z / stride * columns + x / stride] = true;
+            }
+
             void Accumulate(Vector3 a, Vector3 b, Vector3 c, bool wall = false)
             {
                 Vector3 n = Vector3.Cross(b - a, c - a).normalized;
                 Add(a);
                 Add(b);
                 Add(c);
+                
+                return;
 
                 void Add(Vector3 p)
                 {
