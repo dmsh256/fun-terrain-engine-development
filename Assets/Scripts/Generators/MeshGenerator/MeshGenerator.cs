@@ -1,24 +1,32 @@
-﻿using Settings;
+using Generators.Cliffs;
+using Generators.Terrain;
+using Settings;
 using UnityEngine;
 
 namespace Generators.MeshGenerator
 {
     public static class MeshGenerator
     {
-        public static MeshData GenerateTerrainMesh(float[,] heightMap, int[,] biomeMap, MeshSettings meshSettings,
-            int levelOfDetail, CliffSurface cliffSurface = null, ContourSurface contoursSurface = null)
+        internal static TerrainGrid GenerateTiles(TerrainSurface terrainSurface, int[,] biomes, Vector2 origin)
+            => new(terrainSurface, biomes, origin);
+
+        internal static void GenerateTile(TerrainTileMesh terrainTileMesh, TerrainGrid terrainGrid, int key, int level,
+            float relief, Vector2 phase, float water, uint edges)
+            => terrainTileMesh.Build(terrainGrid, key, level, relief, phase, water, edges);
+
+        public static MeshData GenerateTerrainMesh(TerrainSurface terrainSurface, int[,] biomeMap, MeshSettings meshSettings, int levelOfDetail)
         {
+            CliffSurface cliffSurface = terrainSurface.Map.cliff;
+            ContourSurface contoursSurface = terrainSurface.Map.contours;
             bool split = contoursSurface?.HasWalls == true;
-            if (cliffSurface != null || split) 
+            if (cliffSurface != null || split)
                 levelOfDetail = 0;
-            
+
             int skipIncrement = levelOfDetail == 0 ? 1 : levelOfDetail * 2;
-            int numVerticesPerLine = meshSettings.numVerticesPerLine;
+            int numVerticesPerLine = terrainSurface.Cells + 3;
 
-            Vector2 bottomLeft = new (0, 0);
-
-            MeshData meshData = new (numVerticesPerLine, skipIncrement, meshSettings.useFlatShading);
-            if (contoursSurface != null) 
+            MeshData meshData = new(numVerticesPerLine, skipIncrement, meshSettings.useFlatShading);
+            if (contoursSurface != null)
                 meshData.cliffWeights = new Vector2[meshData.uv2s.Length];
 
             int[] vertexIndicesMap = new int[numVerticesPerLine * numVerticesPerLine];
@@ -28,15 +36,16 @@ namespace Generators.MeshGenerator
             int numVerticesPerLine1 = numVerticesPerLine - 1;
             int numVerticesPerLine2 = numVerticesPerLine - 2;
             int numVerticesPerLine3 = numVerticesPerLine - 3;
+            bool IsMainSample(int i) => i == numVerticesPerLine3 || (i - 2) % skipIncrement == 0;
             float invSize = 1f / (numVerticesPerLine - 3);
-            
+
             for (int y = 0; y < numVerticesPerLine; y++)
             {
                 for (int x = 0; x < numVerticesPerLine; x++)
                 {
                     bool isOutOfMeshVertex = y == 0 || y == numVerticesPerLine1 || x == 0 || x == numVerticesPerLine1;
                     bool isSkippedVertex = x > 2 && x < numVerticesPerLine3 && y > 2 && y < numVerticesPerLine3 &&
-                                           ((x - 2) % skipIncrement != 0 || (y - 2) % skipIncrement != 0);
+                                           (!IsMainSample(x) || !IsMainSample(y));
                     if (isOutOfMeshVertex)
                     {
                         vertexIndicesMap[y * numVerticesPerLine + x] = outOfMeshVertexIndex;
@@ -49,76 +58,73 @@ namespace Generators.MeshGenerator
                     }
                 }
             }
-            
+
             for (int y = 0; y < numVerticesPerLine; y++)
             {
                 for (int x = 0; x < numVerticesPerLine; x++)
                 {
                     bool isSkippedVertex = x > 2 && x < numVerticesPerLine3 && y > 2 && y < numVerticesPerLine3 &&
-                                           ((x - 2) % skipIncrement != 0 || (y - 2) % skipIncrement != 0);
+                                           (!IsMainSample(x) || !IsMainSample(y));
 
-                    if (isSkippedVertex) 
+                    if (isSkippedVertex)
                         continue;
-                
+
                     bool isOutOfMeshVertex = y == 0 || y == numVerticesPerLine1 || x == 0 || x == numVerticesPerLine1;
                     bool isMeshEdgeVertex =
                         (y == 1 || y == numVerticesPerLine2 || x == 1 || x == numVerticesPerLine2) &&
                         !isOutOfMeshVertex;
-                    bool isMainVertex = (x - 2) % skipIncrement == 0 && (y - 2) % skipIncrement == 0 &&
+                    bool isMainVertex = IsMainSample(x) && IsMainSample(y) &&
                                         !isOutOfMeshVertex && !isMeshEdgeVertex;
                     bool isEdgeConnectionVertex =
                         (y == 2 || y == numVerticesPerLine3 || x == 2 || x == numVerticesPerLine3) &&
                         !isOutOfMeshVertex && !isMeshEdgeVertex && !isMainVertex;
 
                     int vertexIndex = vertexIndicesMap[y * numVerticesPerLine + x];
-                    Vector2 percent = new ((x - 1) * invSize, (y - 1) * invSize);
-                    Vector2 vertexPosition2D =
-                        split ? new Vector2(x - 1, y - 1) * meshSettings.meshScale :
-                        bottomLeft + new Vector2(percent.x, percent.y) * meshSettings.meshWorldSize;
-                    
-                    float height = heightMap[x, y];
+                    Vector2 percent = new((x - 1) * invSize, (y - 1) * invSize);
+                    Vector3 vertex = terrainSurface.Vertex(x, y);
                     int biomeId = biomeMap[x, y];
                     if (vertexIndex >= 0)
                     {
                         meshData.uv2s[vertexIndex] = new Vector2(biomeId, 0);
                         if (contoursSurface != null)
-                            meshData.cliffWeights[vertexIndex] = contoursSurface.GridInfluence(x - 1,y - 1);
+                            meshData.cliffWeights[vertexIndex] = contoursSurface.GridInfluence(x - 1, y - 1);
                     }
-                    
+
                     if (isEdgeConnectionVertex)
                     {
                         bool isVertical = x == 2 || x == numVerticesPerLine3;
-                        int dstToMainVertexA = (isVertical ? y - 2 : x - 2) % skipIncrement;
-                        int dstToMainVertexB = skipIncrement - dstToMainVertexA;
-                        float dstPercentFromAToB = dstToMainVertexA / (float)skipIncrement;
+                        int axis = isVertical ? y : x;
+                        int dstToMainVertexA = (axis - 2) % skipIncrement;
+                        int dstToMainVertexB = Mathf.Min(skipIncrement - dstToMainVertexA, numVerticesPerLine3 - axis);
+                        float dstPercentFromAToB = dstToMainVertexA / (float)(dstToMainVertexA + dstToMainVertexB);
 
-                        float heightMainVertexA = heightMap[isVertical ? x : x - dstToMainVertexA,
+                        float heightMainVertexA = terrainSurface.Map.values[isVertical ? x : x - dstToMainVertexA,
                             isVertical ? y - dstToMainVertexA : y];
-                        float heightMainVertexB = heightMap[isVertical ? x : x + dstToMainVertexB,
+                        float heightMainVertexB = terrainSurface.Map.values[isVertical ? x : x + dstToMainVertexB,
                             isVertical ? y + dstToMainVertexB : y];
 
-                        height = heightMainVertexA * (1 - dstPercentFromAToB) + heightMainVertexB * dstPercentFromAToB;
+                        vertex.y = heightMainVertexA * (1 - dstPercentFromAToB) +
+                                   heightMainVertexB * dstPercentFromAToB;
                     }
 
-                    meshData.AddVertex(new Vector3(vertexPosition2D.x, height, vertexPosition2D.y), percent,
-                        vertexIndex);
-                    
+                    meshData.AddVertex(vertex, percent, vertexIndex);
+
                     bool createTriangle = x < numVerticesPerLine1 && y < numVerticesPerLine1 &&
                                           (!isEdgeConnectionVertex || (x != 2 && y != 2));
 
                     if (createTriangle)
                     {
-                        int currentIncrement = isMainVertex && x != numVerticesPerLine3 && y != numVerticesPerLine3
-                            ? skipIncrement
-                            : 1;
+                        bool interior = isMainVertex && x < numVerticesPerLine3 && y < numVerticesPerLine3;
+                        int stepX = interior ? Mathf.Min(skipIncrement, numVerticesPerLine3 - x) : 1;
+                        int stepY = interior ? Mathf.Min(skipIncrement, numVerticesPerLine3 - y) : 1;
 
                         int row = y * numVerticesPerLine;
-                        int nextRow = (y + currentIncrement) * numVerticesPerLine;
+                        int nextRow = (y + stepY) * numVerticesPerLine;
                         int a = vertexIndicesMap[row + x];
-                        int b = vertexIndicesMap[row + x + currentIncrement];
+                        int b = vertexIndicesMap[row + x + stepX];
                         int c = vertexIndicesMap[nextRow + x];
-                        int d = vertexIndicesMap[nextRow + x + currentIncrement];
-                        
+                        int d = vertexIndicesMap[nextRow + x + stepX];
+
                         meshData.AddTriangle(a, c, d);
                         meshData.AddTriangle(d, b, a);
                     }
@@ -129,9 +135,11 @@ namespace Generators.MeshGenerator
                 meshData.StitchCliff(cliffSurface, vertexIndicesMap, numVerticesPerLine);
             if (split)
                 meshData.StitchContours(contoursSurface, meshSettings.meshWorldSize);
+            if (levelOfDetail == 0 && terrainSurface.detail != null)
+                meshData.ApplySurface(terrainSurface);
+
             meshData.ProcessMesh();
-            if (split && contoursSurface.rocks.Count > 0)
-                meshData.AppendRocks(contoursSurface.rocks,meshSettings.meshWorldSize);
+
 
             return meshData;
         }
@@ -159,14 +167,16 @@ namespace Generators.MeshGenerator
             this.useFlatShading = useFlatShading;
 
             int numMeshEdgeVertices = (numVertsPerLine - 2) * 4 - 4;
-            int numEdgeConnectionVertices = (skipIncrement - 1) * (numVertsPerLine - 5) / skipIncrement * 4;
-            int numMainVerticesPerLine = (numVertsPerLine - 5) / skipIncrement + 1;
+            int innerCells = numVertsPerLine - 5;
+            int mainCells = (innerCells + skipIncrement - 1) / skipIncrement;
+            int numEdgeConnectionVertices = (innerCells - mainCells) * 4;
+            int numMainVerticesPerLine = mainCells + 1;
             int numMainVertices = numMainVerticesPerLine * numMainVerticesPerLine;
 
             vertices = new Vector3[numMeshEdgeVertices + numEdgeConnectionVertices + numMainVertices];
             uvs = new Vector2[vertices.Length];
             uv2s = new Vector2[vertices.Length];
-            
+
             int numMeshEdgeTriangles = 8 * (numVertsPerLine - 4);
             int numMainTriangles = (numMainVerticesPerLine - 1) * (numMainVerticesPerLine - 1) * 2;
             triangles = new int[(numMeshEdgeTriangles + numMainTriangles) * 3];
@@ -241,7 +251,7 @@ namespace Generators.MeshGenerator
                 if (vertexIndexC >= 0)
                     vertexNormals[vertexIndexC] += triangleNormal;
             }
-            
+
             for (int i = 0; i < vertexNormals.Length; i++)
                 vertexNormals[i].Normalize();
 
@@ -284,7 +294,7 @@ namespace Generators.MeshGenerator
                 flatShadedVertices[i] = vertices[triangles[i]];
                 flatShadedUvs[i] = uvs[triangles[i]];
                 flatShadedUv2s[i] = uv2s[triangles[i]];
-                if (flatWeights != null) 
+                if (flatWeights != null)
                     flatWeights[i] = cliffWeights[triangles[i]];
                 triangles[i] = i;
             }
@@ -295,17 +305,47 @@ namespace Generators.MeshGenerator
             cliffWeights = flatWeights;
         }
 
+        internal void ApplySurface(TerrainSurface terrainSurface)
+        {
+            int first = vertices.Length;
+            
+            terrainSurface.detail.Apply(ref vertices, ref triangles);
+            triangleIndex = triangles.Length;
+            System.Array.Resize(ref uvs, vertices.Length);
+            System.Array.Resize(ref uv2s, vertices.Length);
+            System.Array.Resize(ref cliffWeights, vertices.Length);
+            int side = terrainSurface.Cells + 1;
+            
+            for (int index = first; index < vertices.Length; index++)
+            {
+                Vector3 point = vertices[index] / terrainSurface.Spacing;
+                int x = (int)point.x, z = (int)point.z;
+                float u = point.x - x, v = point.z - z;
+                int a = z * side + x, d = a + side + 1;
+                int third = u > v ? a + 1 : a + side;
+
+                uvs[index] = Interpolate(uvs);
+                uv2s[index] = Interpolate(uv2s);
+                cliffWeights[index] = terrainSurface.Map.contours?.SampleGridInfluence(vertices[index]) ?? default;
+
+                continue;
+
+                Vector2 Interpolate(Vector2[] channel) => channel[a] * (1 - Mathf.Max(u, v)) + channel[d] * Mathf.Min(u, v) + channel[third] * Mathf.Abs(u - v);
+            }
+        }
+
         public Mesh CreateMesh()
         {
-            Mesh mesh = new ();
+            Mesh mesh = new();
             if (vertices.Length > 65535)
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+
             mesh.vertices = vertices;
             mesh.triangles = triangles;
             mesh.uv = uvs;
             mesh.uv2 = uv2s;
             mesh.uv3 = cliffWeights ?? new Vector2[vertices.Length];
-            
+
             if (useFlatShading)
                 mesh.RecalculateNormals();
             else

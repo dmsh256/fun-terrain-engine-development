@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   autoUpdate: 0
   numOfOutOfMeshVertices: 2
-  meshScale: 2
+  chunkScale: 2
+  sampleSpacing: 1
   vertexSizeIndex: 1
   useFlatShading: 0
   flatShadedChunkSizeIndex: 0

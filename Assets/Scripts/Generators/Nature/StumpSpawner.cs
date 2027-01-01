@@ -42,7 +42,7 @@ namespace Generators.Nature
                 if (stump == null || !stump.prefab || rng.NextDouble() >= stump.density) 
                     continue
                         ;
-                (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(local);
+                (float rim, float foot) cliff = terrainSpawnData.surface.CliffInfluence(local);
                 if (cliff.rim > 0.35f || cliff.foot > 0.5f)
                     continue;
                 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Generators.Rocks;
 using Settings;
 using Settings.WorldStructuralModifiers;
 using UnityEngine;
@@ -36,7 +37,7 @@ namespace WorldGeneration.Geology
         public readonly float talusHeight, talusDensity;
         internal readonly float rimExposureWidth, recessErosion;
         internal readonly float talusPocketScale, talusSpread, talusSpacing;
-        internal readonly Generators.MeshGenerator.CliffRocks rocks;
+        internal readonly CliffRocks rocks;
         public readonly int seed, rows;
         public int PathCount { get; private set; }
 
@@ -75,7 +76,7 @@ namespace WorldGeneration.Geology
             talusSpread = Mathf.Max(0f, settings.talusSpread);
             talusSpacing = Mathf.Max(0.5f, settings.talusSpacing);
             if (settings.generateRockFormations && settings.rockCoverage > 0)
-                rocks = new Generators.MeshGenerator.CliffRocks(settings, seed);
+                rocks = new CliffRocks(settings, seed);
             bedThickness = Mathf.Max(1f, settings.bedThickness);
             float spacing = Mathf.Min(step, bedThickness * 0.25f);
             rows = Mathf.Clamp(Mathf.CeilToInt(settings.height / spacing), 3, 48);

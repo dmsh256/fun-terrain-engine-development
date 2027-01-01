@@ -56,7 +56,7 @@ namespace Generators.Nature
                 for (int z = -1; z <= 1; z++)
                 {
                     var p = local + rotation * new Vector3(x,0,z);
-                    var cliff = data.heightMap.CliffInfluence(p);
+                    var cliff = data.surface.CliffInfluence(p);
                     if (cliff.rim > .3f || cliff.foot > .4f ||
                         Mathf.Abs(TerrainSampler.SampleHeightContinuous(data,p) - position.y) > .44f) return false;
                 }

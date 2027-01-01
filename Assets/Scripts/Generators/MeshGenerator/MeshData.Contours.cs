@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Generators.Cliffs;
 using UnityEngine;
 
 namespace Generators.MeshGenerator

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Settings
 {
@@ -15,9 +16,18 @@ namespace Settings
 		public int numOfOutOfMeshVertices = 2;
 
 		[Header("How large a chunk is")]
-		public int meshScale = 1;
+		[FormerlySerializedAs("meshScale")]
+		[Min(1)] public int chunkScale = 1;
+
+		[Tooltip("Base terrain sample spacing in metres. Zero uses the chunk scale.")]
+		[Min(0)] public int sampleSpacing;
+
+		// Use a divisor so samples land exactly on both chunk borders.
+		public int meshScale => sampleSpacing > 0 && sampleSpacing <= chunkScale && chunkScale % sampleSpacing == 0
+			? sampleSpacing
+			: chunkScale;
 		
-		[Header("How many vertices per chunk")]
+		[Header("Chunk footprint preset")]
 		[Range(0,numSupportedChunkSizes-1)]
 		public int vertexSizeIndex;
 		
@@ -25,8 +35,10 @@ namespace Settings
 		[Range(0,numSupportedFlatshadedChunkSizes-1)]
 		public int flatShadedChunkSizeIndex;
 	
-		public int numVerticesPerLine => chunkVertexSizes [useFlatShading ? flatShadedChunkSizeIndex : vertexSizeIndex] + numOfExtraVertices + numOfOutOfMeshVertices;
+		private int baseCells => chunkVertexSizes [useFlatShading ? flatShadedChunkSizeIndex : vertexSizeIndex] + numOfOutOfMeshVertices;
 
-		public int meshWorldSize => (numVerticesPerLine - numOfExtraVertices) * meshScale;
+		public int numVerticesPerLine => meshWorldSize / meshScale + numOfExtraVertices;
+
+		public int meshWorldSize => baseCells * chunkScale;
 	}
 }

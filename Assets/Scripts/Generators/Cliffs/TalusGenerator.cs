@@ -1,8 +1,9 @@
+using Generators.MeshGenerator;
 using UnityEngine;
 using WorldGeneration.Geology;
-using CliffSample = Generators.MeshGenerator.CliffTerrainModifier.CliffSample;
+using CliffSample = Generators.Cliffs.CliffTerrainModifier.CliffSample;
 
-namespace Generators.MeshGenerator
+namespace Generators.Cliffs
 {
     internal static class TalusGenerator
     {

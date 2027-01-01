@@ -34,7 +34,7 @@ namespace Generators.Nature
                     || biome.isWater || !biome.moonstar) 
                     continue;
                 
-                (float rim, float foot) cliff = terrainSpawnData.heightMap.CliffInfluence(localCoordinates);
+                (float rim, float foot) cliff = terrainSpawnData.surface.CliffInfluence(localCoordinates);
                 if (cliff.rim > .35f || cliff.foot > .5f) 
                     continue;
                 
@@ -61,6 +61,7 @@ namespace Generators.Nature
             foreach (Vector3 root in blockers)
                 if ((pos - root).sqrMagnitude < 1.44f)
                     return true;
+            
             foreach (GameObject item in placed)
                 if (item && (pos - item.transform.position).sqrMagnitude < 9f)
                     return true;

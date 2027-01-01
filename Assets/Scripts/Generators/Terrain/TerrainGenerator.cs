@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using Generators.HeightMap.HeightMapModifiers;
 using Generators.WorldBorders;
 using Managers.Player;
 using Managers.World;
@@ -17,29 +16,38 @@ namespace Generators.Terrain
     {
         private static readonly int BiomeAlbedoArray = Shader.PropertyToID("_BiomeAlbedoArray");
         private static readonly int BiomeCount = Shader.PropertyToID("_BiomeCount");
-        
+
         public WorldSettings worldSettings;
-        
+
         private WorldManager worldManager;
         private readonly PlayerManager playerManager = new();
-        
+
         public int colliderLODIndex;
         public LODInfo[] detailLevels;
-        
+
         [SerializeField]
         private int collisionMeshLoadRadius = 1;
 
         private const int bootstrapRadius = 1;
 
+        public TerrainRefinement refinement = new();
+        public SurfaceRefinement physicalSurface = new()
+        {
+            cellBudget = 160, minimumCurvature = .18f, slopeWeight = .22f, rockRelief = .09f
+        };
+
+        private TerrainRefinementStream terrainRefinementStream;
+        private float activeRelief;
+
         public Transform viewer;
         public Material mapMaterial;
         public Material terrainMaterial;
 
-        public MeshSettings meshSettings; 
+        public MeshSettings meshSettings;
         public HeightMapSettings heightMapSettings;
-        
+
         public ObjectGenerator.ObjectLifecycleController objectLifecycleController;
-        
+
         private Vector2 viewerPosition;
         private Vector2Int currentChunkCoord;
 
@@ -51,7 +59,7 @@ namespace Generators.Terrain
         private readonly HashSet<Vector2> alreadyUpdatedChunkCoords = new();
         private readonly Queue<Vector2Int> pendingChunks = new();
         private readonly Queue<TerrainChunk> pendingColliders = new();
-        
+
         [SerializeField]
         private LayerMask layerMask;
 
@@ -60,10 +68,10 @@ namespace Generators.Terrain
 
         private readonly List<TerrainChunk> bootstrapChunks = new();
         private bool waitingForBootstrap = true;
-        
+
         private WorldBorderGenerator worldBorderGenerator;
         private WorldStructure worldStructure;
-        
+
         public void Start()
         {
             worldManager = new WorldManager(worldSettings, meshSettings);
@@ -72,7 +80,7 @@ namespace Generators.Terrain
             WorldStructureGenerator worldStructureGenerator = new();
             worldStructure = worldStructureGenerator.Generate(
                 worldSettings, heightMapSettings, meshSettings, 100); //TODO to settings
-            
+
             Texture2DArray albedoArray =
                 BiomeAlbedoArrayBuilder.Build(worldSettings.biomes);
 
@@ -91,12 +99,6 @@ namespace Generators.Terrain
 
             worldBorderGenerator = new WorldBorderGenerator(worldSettings, meshSettings, heightMapSettings);
             worldBorderGenerator.CreateWorldBorders();
-            
-            CrackLineModifier crackLineModifier = new (
-                new Vector2(100f, 100f), new Vector2(100f, 100f), 400f, 40f, 50f)
-                ;
-            
-            
         }
 
         public void Update()
@@ -104,13 +106,13 @@ namespace Generators.Terrain
             if (waitingForBootstrap)
             {
                 bool allReady = true;
-                foreach (TerrainChunk chunk in bootstrapChunks)
+                foreach (TerrainChunk terrainChunk in bootstrapChunks)
                 {
-                    if (!chunk.IsReadyForPlayer())
-                    {
-                        allReady = false;
-                        break;
-                    }
+                    if (terrainChunk.IsReadyForPlayer()) 
+                        continue;
+                    
+                    allReady = false;
+                    break;
                 }
 
                 if (allReady)
@@ -121,7 +123,7 @@ namespace Generators.Terrain
                     bootstrapChunks.Clear();
                 }
             }
-            
+
             viewerPosition = new Vector2(viewer.position.x, viewer.position.z);
 
             Vector2Int newChunkCoord = worldManager.GetChunkCoord(viewerPosition);
@@ -136,7 +138,32 @@ namespace Generators.Terrain
                 pendingColliders.Dequeue().RequestCollisionMesh(true);
             if (pendingChunks.Count > 0)
                 CreateAndLoadNewTerrainChunk(pendingChunks.Dequeue());
+
+            if (waitingForBootstrap || !refinement.enabled || meshSettings.useFlatShading)
+            {
+                ReleaseDetail();
+                
+                return;
+            }
+
+            float multiplier = heightMapSettings.useHeightMultiplier ? heightMapSettings.heightMultiplier : 1f;
+            if (!activeRelief.Equals(refinement.relief))
+            {
+                ReleaseDetail();
+                activeRelief = refinement.relief;
+            }
+            terrainRefinementStream ??= new TerrainRefinementStream(refinement, meshSettings.meshWorldSize,
+                worldSettings.waterLevel * multiplier,WorldContextSettings.Seed);
+            terrainRefinementStream.Tick(viewerPosition, visibleTerrainChunks);
         }
+
+        private void ReleaseDetail()
+        {
+            terrainRefinementStream?.Dispose();
+            terrainRefinementStream = null;
+        }
+
+        private void OnDisable() => ReleaseDetail();
 
         private void UpdateOrCreateVisibleChunks()
         {
@@ -150,9 +177,9 @@ namespace Generators.Terrain
 
             int currentChunkCoordX = Mathf.RoundToInt(viewerPosition.x / meshWorldSize);
             int currentChunkCoordY = Mathf.RoundToInt(viewerPosition.y / meshWorldSize);
-            
+
             Vector2Int chunkCoordinates = new(currentChunkCoordX, currentChunkCoordY);
-            
+
             DoCreateOrUpdateChunks(currentChunkCoordX, currentChunkCoordY);
 
             UpdateCollisionChunks(currentChunkCoordX, currentChunkCoordY);
@@ -186,32 +213,32 @@ namespace Generators.Terrain
                 }
             }
         }
-        
+
         private void CreateAndLoadNewTerrainChunk(Vector2Int viewedChunkCoord)
         {
-            TerrainChunk newChunk = new(viewedChunkCoord, worldSettings, heightMapSettings, meshSettings, detailLevels, colliderLODIndex, transform, viewer, mapMaterial, layerMask);
+            TerrainChunk newChunk = new(viewedChunkCoord, worldSettings, heightMapSettings, meshSettings, detailLevels, colliderLODIndex, transform, viewer, mapMaterial, layerMask, refinement);
             newChunk.SetWorldStructure(worldStructure);
-            
+
             terrainChunkDictionary.Add(viewedChunkCoord, newChunk);
             newChunk.onVisibilityChanged += OnTerrainChunkVisibilityChanged;
-            newChunk.LoadAsync();
-            
+            newChunk.LoadAsync(physicalSurface);
+
             if (waitingForBootstrap && IsWithinBootstrapRadius(viewedChunkCoord))
             {
                 bootstrapChunks.Add(newChunk);
             }
         }
-        
+
         private void OnTerrainChunkVisibilityChanged(TerrainChunk terrainChunk, bool isVisible)
         {
             if (isVisible)
                 visibleTerrainChunks.Add(terrainChunk);
             else
                 visibleTerrainChunks.Remove(terrainChunk);
-            
+
             objectLifecycleController?.OnTerrainChunkVisibilityChanged(terrainChunk, isVisible);
         }
-        
+
         private bool IsWithinBootstrapRadius(Vector2Int coord)
         {
             return Mathf.Abs(coord.x - currentChunkCoord.x) <= bootstrapRadius &&
@@ -244,7 +271,7 @@ namespace Generators.Terrain
         {
             return visibleTerrainChunks;
         }
-        
+
         private void Awake()
         {
             WorldContextSettings.Initialize(worldSettings);

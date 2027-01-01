@@ -131,8 +131,7 @@ namespace Generators.ObjectGenerator
             TerrainSpawnData terrainSpawnData = new(
                 new Vector2Int(chunkCoordinates.x, chunkCoordinates.y),
                 meshSettings,
-                terrainChunk.terrainContextMap.heightMap,
-                terrainChunk.terrainLayerMask);
+                terrainChunk.Surface);
 
             IBiomeProvider biomeProvider = new LocalBiomeMapProvider(terrainChunk.terrainContextMap.biomeDensityMap,
                 worldSettings.biomes);

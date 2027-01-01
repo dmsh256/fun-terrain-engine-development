@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Generators.Cliffs;
+using Generators.MeshGenerator;
 using Settings.WorldStructuralModifiers;
 using UnityEngine;
 
-namespace Generators.MeshGenerator
+namespace Generators.Rocks
 {
     internal sealed class CliffRocks
     {
@@ -121,10 +123,14 @@ namespace Generators.MeshGenerator
             {
                 ContourSurface.Column startColumn = patch.left;
                 ContourSurface.Column endColumn = patch.right;
-                if (startColumn.pathId == 0 || startColumn.pathId != endColumn.pathId) continue;
+                if (startColumn.pathId == 0 || startColumn.pathId != endColumn.pathId) 
+                    continue;
+                
                 if (startColumn.distance > endColumn.distance) (startColumn, endColumn) = (endColumn, startColumn);
                 float segmentLength = endColumn.distance - startColumn.distance;
-                if (segmentLength <= 0 || segmentLength > 4 * Vector3.Distance(startColumn.bottom, endColumn.bottom)) continue;
+                if (segmentLength <= 0 || segmentLength > 4 * Vector3.Distance(startColumn.bottom, endColumn.bottom)) 
+                    continue;
+                
                 for (int slot = Mathf.FloorToInt(startColumn.distance / spacing);
                      slot <= Mathf.FloorToInt(endColumn.distance / spacing);
                      slot++)
@@ -167,46 +173,6 @@ namespace Generators.MeshGenerator
                     Ground(pillarSeed + 13, spur, spurSize, yaw + Roll(11) - 0.5f);
                 }
             }
-        }
-    }
-
-    public partial class MeshData
-    {
-        internal void AppendRocks(List<CliffRocks.Instance> rocks, float size)
-        {
-            int vertex = vertices.Length, index = triangles.Length;
-            int totalVertices = vertex, totalIndices = index;
-            foreach (CliffRocks.Instance rock in rocks)
-            {
-                totalVertices += rock.geometry.vertices.Length;
-                totalIndices += rock.geometry.triangles.Length;
-            }
-
-            Array.Resize(ref vertices, totalVertices);
-            Array.Resize(ref uvs, totalVertices);
-            Array.Resize(ref uv2s, totalVertices);
-            Array.Resize(ref cliffWeights, totalVertices);
-            Array.Resize(ref triangles, totalIndices);
-            if (!useFlatShading) Array.Resize(ref bakedNormals, totalVertices);
-
-            foreach (CliffRocks.Instance rock in rocks)
-            {
-                RockFormationGenerator.Geometry source = rock.geometry;
-                foreach (int i in source.triangles) triangles[index++] = vertex + i;
-                Vector3 s = rock.scale;
-                Vector3 inverse = new(1 / s.x, 1 / s.y, 1 / s.z);
-                for (int i = 0; i < source.vertices.Length; i++, vertex++)
-                {
-                    Vector3 p = rock.pivot + rock.Rotate(Vector3.Scale(source.vertices[i], s));
-                    vertices[vertex] = p;
-                    uvs[vertex] = new Vector2(Mathf.Clamp01(p.x / size), Mathf.Clamp01(p.z / size));
-                    uv2s[vertex] = new Vector2(0, 2);
-                    if (!useFlatShading)
-                        bakedNormals[vertex] = rock.Rotate(Vector3.Scale(source.normals[i], inverse)).normalized;
-                }
-            }
-
-            triangleIndex = index;
         }
     }
 }
